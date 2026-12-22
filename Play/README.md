@@ -12,7 +12,7 @@ Open <http://127.0.0.1:8765/>.
 
 ## Play on GitHub Pages
 
-Friends can play at <https://zeeyosmart19-inteliggent.github.io/Unique_Combat-Shooter-game/>. Every push to `main` that changes `Play/` runs `Tools/test_play.mjs` and, if it passes, publishes this folder (`.github/workflows/pages.yml`). One-time setup: repository Settings > Pages > Build and deployment > Source: **GitHub Actions**.
+Friends can play at <https://uniquecombat.smartmathpro.app/>. GitHub Pages publishes the repository's `main` branch as it is (Settings > Pages: Deploy from a branch, `main`, `/ (root)`; the domain is in `CNAME`). `index.html` at the top of the repository sends visitors to this folder, and `.nojekyll` makes GitHub serve every file unchanged. Each push to `main` goes live within a few minutes without running any tests first, so run `node Tools/test_play.mjs` before pushing.
 
 - There is no game server on GitHub Pages, so online matches are off there: every mode plays against practice bots in the browser, and the menu says so.
 - Credits, skins and settings are saved in each player's own browser.
