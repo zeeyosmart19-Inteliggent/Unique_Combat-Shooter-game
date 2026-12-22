@@ -1,0 +1,9 @@
+# Example allocation (the allocator service sends the same fields over its REST API).
+apiVersion: allocation.agones.dev/v1
+kind: GameServerAllocation
+metadata: { generateName: uc-alloc-, namespace: uc }
+spec:
+  selectors: [ { matchLabels: { agones.dev/fleet: uc-eu } } ]
+  metadata:
+    labels: { uc/mode: squad }
+    annotations: { uc/match-id: REPLACE, uc/match-key: REPLACE }

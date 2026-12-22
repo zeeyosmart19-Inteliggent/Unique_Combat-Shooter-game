@@ -1,0 +1,31 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>UNIQUE COMBAT · Skin designs (preview only)</title>
+<style>*{box-sizing:border-box}html,body{margin:0;height:100%;background:#0d1117;color:#e6edf3;font:14px system-ui,sans-serif;overflow:hidden}
+header{height:56px;display:flex;align-items:center;gap:12px;padding:0 18px;border-bottom:1px solid #1f2937}header b{letter-spacing:.08em}header small{opacity:.6;margin-right:auto}
+button{background:#1f2937;color:#e6edf3;border:1px solid #374151;border-radius:6px;padding:6px 12px;cursor:pointer}button.on{background:#0e7490;border-color:#22d3ee}
+#grid{position:fixed;top:56px;left:0;bottom:0;width:58%;overflow:auto;padding:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:10px;align-content:start}
+.c{background:linear-gradient(#1b2433,#111722);border:1px solid #253041;border-radius:8px;text-align:center;cursor:pointer;padding-bottom:6px}.c:hover{border-color:#64748b}.c.sel{border-color:#22d3ee;box-shadow:0 0 0 1px #22d3ee}.c img{width:100%;display:block}.c span{font-weight:600;font-size:12px}
+#big{position:fixed;top:56px;right:0;width:42%;height:calc(100% - 56px);cursor:grab}#info{position:fixed;right:0;bottom:16px;width:42%;text-align:center;pointer-events:none}#info h2{margin:0}#info p{margin:4px 0;opacity:.8}
+.Legendary{color:#fbbf24}.Epic{color:#c084fc}.Rare{color:#60a5fa}.Common{color:#9ca3af}#err{position:fixed;top:60px;left:20px;color:#f87171;z-index:5}</style></head><body>
+<header><b>UNIQUE COMBAT</b><small><span id="n"></span> original skins · also wearable in the game (Locker)</small><button id="b-spin" class="on">Auto-rotate</button><button id="b-gun" class="on">Rifle</button><button id="b-walk">Walk</button><button id="b-crouch">Crouch</button><button id="b-face">Face close-up</button></header>
+<div id="grid"></div><canvas id="gl" style="position:fixed;top:56px;right:0;width:42%;height:calc(100% - 56px)"></canvas><div id="info"></div><div id="err"></div>
+<script src="../game/config.js"></script><script src="../game/gl.js"></script><script src="../game/textures.js"></script><script src="../game/world.js"></script><script src="../game/weapons.js"></script><script src="../game/gunmodels.js"></script><script src="../game/actors.js"></script><script src="body.js"></script><script src="skins.js"></script><script src="skins2.js"></script><script src="looks.js"></script><script src="human.js"></script><script src="helmets.js"></script>
+<script>
+let S=null;// no match here
+let walk=false,crouch=false,spin=true,gun=true,face=false,ang=.35,drag=null,cur=0,units=[];
+function draw(u,w,h,x0=0){gl.viewport(x0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);use(PM);setU(PM,'uHDR',0);
+ const asp=w/h,hh=face?.3:1.22,cy=face?1.68:1.05,eye=[0,cy+.15,-5],VP=M4.mul(M4.ortho(-hh*asp,hh*asp,-hh,hh,.1,12),M4.look(eye,[0,cy,0]));
+ setU(PM,'uVP',VP);setU(PM,'uSun',V3.norm([.5,.55,-.7]));setU(PM,'uSunC',[2.5,2.35,2.1]);setU(PM,'uEye',eye);setU(PM,'uT',0);setU(PM,'uFog',0);for(const[n,k]of[['uAmb','amb'],['uGnd','gnd'],['uSkyH','skyH'],['uSkyZ','skyZ']])setU(PM,n,LIGHTING.day[k]);setU(PM,'uExp',1);setU(PM,'uStorm',[0,0,1e6]);setU(PM,'uShOn',0);setU(PM,'uAlpha',1);setU(PM,'uWind',0);setU(PM,'uFlash',[0,0,0,0]);hiBudget=1;drawUnit(PM,u,0,0)}
+function mkU(look){return{look,anim:{ph:0,swing:0,kick:0},state:'ground',vx:0,vz:0,x:0,y:0,z:0,yaw:Math.PI,pitch:0,crouch:false,air:false,dead:false,slots:[{n:'pickaxe'},{n:'ar',r:2,ammo:30}],cur:1,ads:false,chan:null}}
+window.sheet=(ids,f,g,a)=>{const W=300,H=f?300:420,c=document.createElement('canvas'),cols=ids.length>8?7:4;c.width=W*cols;c.height=H*Math.ceil(ids.length/cols);const x=c.getContext('2d');x.fillStyle='#39424f';x.fillRect(0,0,c.width,c.height);const of=face;face=f;cv.width=W;cv.height=H;ids.forEach((id,i)=>{const u=units[SKINS.findIndex(s=>s.id===id)];if(!u)return;u.yaw=Math.PI+a;u.cur=g?1:0;draw(u,W,H);x.drawImage(cv,(i%cols)*W,(i/cols|0)*H)});face=of;let e=document.getElementById('sheet');if(!e){e=document.createElement('img');e.id='sheet';e.style.cssText='position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#222;z-index:99';e.onclick=()=>e.remove();document.body.appendChild(e)}e.src=c.toDataURL();return ids.length};
+function select(i){cur=i;const s=SKINS[i];document.querySelectorAll('.c').forEach((c,j)=>c.classList.toggle('sel',j===i));$('info').innerHTML=`<h2>${s.name}</h2><p>${s.tag}</p><b class="${s.rarity}">${s.rarity}</b>`}
+try{makeTextures(512);initActors();installSkins();$('n').textContent=SKINS.length;
+ const bad=[];cv.width=260;cv.height=440;
+ SKINS.forEach((s,i)=>{let img='';try{const u=mkU(makeLook(s.id,true));units.push(u);u.yaw=Math.PI+.35;u.cur=0;draw(u,260,440);img=cv.toDataURL()}catch(e){bad.push(s.id+': '+e.message);units.push(null)}
+  const d=document.createElement('div');d.className='c';d.innerHTML=`<img src="${img}"><span class="${s.rarity}">${s.name}</span>`;d.onclick=()=>select(i);$('grid').appendChild(d)});
+ if(bad.length)$('err').textContent=bad.join(' | ');
+ $('b-spin').onclick=e=>{spin=!spin;e.target.classList.toggle('on',spin)};$('b-gun').onclick=e=>{gun=!gun;e.target.classList.toggle('on',gun)};$('b-walk').onclick=e=>{walk=!walk;e.target.classList.toggle('on',walk)};$('b-crouch').onclick=e=>{crouch=!crouch;e.target.classList.toggle('on',crouch)};$('b-face').onclick=e=>{face=!face;e.target.classList.toggle('on',face)};
+ cv.onmousedown=e=>{drag=e.clientX;spin=false;$('b-spin').classList.remove('on')};addEventListener('mouseup',()=>drag=null);addEventListener('mousemove',e=>{if(drag!=null){ang+=(e.clientX-drag)*.01;drag=e.clientX}});
+ select(0);
+ (function frame(){const W=cv.clientWidth*devicePixelRatio|0,H=cv.clientHeight*devicePixelRatio|0;if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}if(spin)ang+=.01;const u=units[cur];if(u){u.yaw=Math.PI+ang;u.cur=gun?1:0;u.vz=walk?5:0;u.anim.ph=walk?performance.now()*.009:0;u.crouch=crouch;draw(u,W,H)}requestAnimationFrame(frame)})()
+}catch(e){$('err').textContent='Error: '+e.message;console.error(e)}
+</script></body></html>

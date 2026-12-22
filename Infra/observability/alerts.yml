@@ -1,0 +1,22 @@
+groups:
+  - name: unique-combat
+    rules:
+      - alert: GatewayErrorRate
+        expr: rate(uc_http_errors_total[5m]) / rate(uc_http_requests_total[5m]) > 0.05
+        for: 5m
+        labels: { severity: page }
+        annotations: { summary: "More than 5% of API requests fail", runbook: "Docs/phase09_15/runbooks.md#api-errors" }
+      - alert: QueueStuck
+        expr: sum(uc_mm_queue_players) > 200 and increase(uc_mm_matches_total[10m]) == 0
+        for: 10m
+        labels: { severity: page }
+        annotations: { summary: "Players are waiting and no match has started", runbook: "Docs/phase09_15/runbooks.md#queue-stuck" }
+      - alert: AllocationFailures
+        expr: increase(uc_mm_alloc_failures_total[5m]) > 10
+        labels: { severity: warn }
+        annotations: { summary: "Game server allocations are failing (capacity or allocator)", runbook: "Docs/phase09_15/runbooks.md#allocation" }
+      - alert: ServerTickSlow
+        expr: uc_server_tick_ms_p95 > 33
+        for: 5m
+        labels: { severity: warn }
+        annotations: { summary: "Dedicated server tick is slower than 33 ms", runbook: "Docs/net/desync_runbook.md" }

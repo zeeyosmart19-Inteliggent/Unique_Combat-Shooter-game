@@ -1,0 +1,75 @@
+{
+ "_": "The one description of Aurelia. Metres, x east, y south, sea level 0. Run Tools/world/gen_world.py after a change.",
+ "width_m": 2500, "seed": 20261220,
+ "pois": [
+  {"id":"obsidian_harbor","name":"Obsidian Harbor","biome":"city","x":0,"y":830,"r":150,"role":"Downtown and container port","contest":"high","vehicles":5,"landmark":"Harbor Crane Arch","height":62,"silhouette":"Two leaning black gantries that meet over the dock like a broken arch","cover":"high","high":["Tower roofs with helipad","Crane walkway"],"low":["Subway platform","Canal edge behind the shops"],"crossfire":"Long straight streets: keep parked cars every 25 m",
+   "buildings":{"tower_a":1,"tower_b":1,"tower_c":1,"tower_d":1,"tower_e":1,"tower_f":1,"apartment_a":1,"apartment_b":1,"apartment_c":1,"apartment_d":1,"cafe":1,"pharmacy":1,"electronics":1,"grocery":1,"bakery":1,"bookshop":1,"tailor":1,"hardware":1,"arcade":1,"florist":1,"barber":1,"diner":1,"warehouse":2}},
+  {"id":"sunspire_resort","name":"Sunspire Resort","biome":"tropical","x":-560,"y":720,"r":120,"role":"Beach resort","contest":"medium","vehicles":4,"landmark":"The Sunspire","height":44,"silhouette":"Thin white sail-shaped tower with one gold edge","cover":"medium","high":["Hotel terrace","Sunspire viewing ring"],"low":["Pool basin","Under the pier"],"crossfire":"Beach is open: boathouses and dunes break the view",
+   "buildings":{"hotel":1,"villa_a":4,"villa_b":4,"beach_bar":1,"boathouse":3,"lifeguard":3}},
+  {"id":"quiet_pines","name":"Quiet Pines","biome":"forest","x":-540,"y":-560,"r":90,"role":"Forest village","contest":"low","vehicles":2,"landmark":"Old Ranger Mast","height":38,"silhouette":"Timber mast with three crow's nests","cover":"high","high":["Watchtowers","Ranger station roof"],"low":["Dry creek","Cabin crawl space path"],"crossfire":"Trees limit fights to 60 m",
+   "buildings":{"ranger_station":1,"cabin_a":5,"cabin_b":5,"watchtower":2}},
+  {"id":"frostveil_pass","name":"Frostveil Pass","biome":"mountain","x":430,"y":-700,"r":95,"role":"Ski village; the wheel stands on the ridge above it","contest":"medium","vehicles":2,"mark":[270,-800],"landmark":"Cable Wheel","height":34,"silhouette":"Huge horizontal cable wheel on a concrete stem","cover":"medium","high":["Cable station roof","Cliff bunker ledge"],"low":["Mine adit","Ski run trench"],"crossfire":"Two ridges see each other: rocks every 20 m on the saddle",
+   "buildings":{"cable_station":1,"ski_lodge":1,"cabin_a":4,"cliff_bunker":2,"watchtower":1}},
+  {"id":"cinderworks","name":"Cinderworks","biome":"industrial","x":880,"y":-110,"r":130,"role":"Steel works","contest":"high","vehicles":4,"landmark":"Ember Stack","height":70,"silhouette":"Three fused chimneys, one cut short, red light inside","cover":"high","high":["Catwalk ring","Silo tops"],"low":["Factory basement","Conveyor trench"],"crossfire":"Yard between halls: containers in an offset grid",
+   "buildings":{"factory_hall":3,"warehouse":6,"silo":4,"office_block":1,"guard_tower":2}},
+  {"id":"ironhold_base","name":"Ironhold Base","biome":"military","x":40,"y":-760,"r":125,"role":"Abandoned air base","contest":"high","vehicles":5,"landmark":"Listening Dish","height":42,"silhouette":"Cracked radar dish tilted at the sky","cover":"medium","high":["Control tower","Hangar roofs"],"low":["Command bunker","Drainage ditch by the fence"],"crossfire":"Runway is open: wrecks and revetments every 30 m",
+   "buildings":{"hangar":3,"barracks":4,"command_bunker":1,"guard_tower":4,"motor_pool":1,"control_tower":1}},
+  {"id":"dustwind_mesa","name":"Dustwind Mesa","biome":"desert","x":740,"y":470,"r":120,"role":"Ruins on a plateau","contest":"medium","vehicles":3,"landmark":"Needle Arch","height":48,"silhouette":"Natural stone arch with a needle standing in it","cover":"low","high":["Temple steps","Arch top"],"low":["Market cellar lane","Wind-cut gully"],"crossfire":"Dunes and broken walls every 18 m",
+   "buildings":{"temple":1,"market_ruin":4,"desert_outpost":3,"watchtower":1}},
+  {"id":"maple_hollow","name":"Maple Hollow","biome":"residential","x":-280,"y":390,"r":120,"role":"Family suburb","contest":"medium","vehicles":5,"landmark":"Copper Water Tower","height":36,"silhouette":"Teapot-shaped copper tank on four legs","cover":"high","high":["House roofs","Treehouse"],"low":["Storm drain","Garden lanes behind fences"],"crossfire":"Driveways give gaps; hedges cover them",
+   "buildings":{"house_01":1,"house_02":1,"house_03":1,"house_04":1,"house_05":1,"house_06":1,"house_07":1,"house_08":1,"house_09":1,"house_10":1,"house_11":1,"house_12":1,"grocery":1}},
+  {"id":"goldfield_farms","name":"Goldfield Farms","biome":"farmland","x":-790,"y":80,"r":120,"role":"Working farms","contest":"low","vehicles":4,"landmark":"Paper Windmill","height":30,"silhouette":"Six wide blades like folded paper","cover":"low","high":["Barn lofts","Silo tops"],"low":["Irrigation canal","Sunken farm track"],"crossfire":"Fields are open: hay bales every 25 m, tall crops hide crouched players only",
+   "buildings":{"barn_a":2,"barn_b":1,"barn_c":1,"farmhouse":4,"tractor_shed":2,"silo":4,"windmill":1}},
+  {"id":"the_understation","name":"The Understation","biome":"city","x":-20,"y":110,"r":85,"role":"Rail hub above and below ground","contest":"high","vehicles":2,"landmark":"Glass Clock Hall","height":40,"silhouette":"Cracked glass dome with a clock on every side","cover":"medium","high":["Clock hall gallery","Signal bridge"],"low":["Platform level","Service corridor"],"crossfire":"Platforms are long: pillars every 12 m",
+   "buildings":{"station_hall":1,"warehouse":2,"office_block":1,"cafe":1,"hardware":1}},
+  {"id":"gullwing_point","name":"Gullwing Point","biome":"coast","x":-930,"y":-330,"r":70,"role":"Lighthouse cape","contest":"low","vehicles":2,"landmark":"Gullwing Light","height":46,"silhouette":"White lighthouse with two concrete wings","cover":"medium","high":["Light gallery"],"low":["Sea cave","Keeper's cellar path"],"crossfire":"Cape road is exposed: walls on its sea side",
+   "buildings":{"lighthouse":1,"farmhouse":1,"boathouse":2,"cabin_b":2}},
+  {"id":"starfall_observatory","name":"Starfall Observatory","biome":"mountain","x":830,"y":-510,"r":75,"role":"Science station; the dome stands on the ridge above it","contest":"medium","vehicles":2,"mark":[710,-310],"landmark":"Split Dome","height":32,"silhouette":"Dome broken in two halves with the telescope standing free","cover":"medium","high":["Dome gallery","Antenna ridge"],"low":["Cable tunnel","Cooling trench"],"crossfire":"One main terrace: instrument racks every 15 m",
+   "buildings":{"observatory":1,"laboratory":2,"cliff_bunker":1,"barracks":1}},
+  {"id":"stillwater_dam","name":"Stillwater Dam","biome":"industrial","x":250,"y":-310,"r":70,"role":"Dam and turbine hall","contest":"medium","vehicles":2,"landmark":"Dam Towers","height":35,"silhouette":"Twin intake towers with green glass heads","cover":"medium","high":["Dam crest","Intake towers"],"low":["Turbine floor","Spillway channel"],"crossfire":"Crest is narrow: barriers every 10 m",
+   "buildings":{"turbine_hall":1,"control_house":2,"warehouse":1,"guard_tower":1}},
+  {"id":"copperline_quarry","name":"Copperline Quarry","biome":"industrial","x":-250,"y":-300,"r":90,"role":"Open copper mine","contest":"low","vehicles":3,"landmark":"Rust Dredger","height":33,"silhouette":"Bucket-wheel digger frozen mid-turn","cover":"medium","high":["Terrace rims","Dredger arm"],"low":["Pit floor","Ore tunnel"],"crossfire":"Terraces step down 3 m at a time with ramps",
+   "buildings":{"crusher_hall":1,"warehouse":2,"control_house":2,"silo":2}}
+ ],
+ "lakes": [
+  {"name":"Lake Mirren","x":-470,"y":-110,"rx":105,"ry":72,"surface":13,"depth":9},
+  {"name":"Stillwater Reservoir","x":430,"y":-400,"rx":95,"ry":62,"surface":42,"depth":22}
+ ],
+ "rivers": [{"name":"Veilwater","flow_cm_s":180,"points":[[520,-560,48,10],[470,-470,43,14],[430,-400,42,16],[345,-330,41,18],[350,-230,25,20],[240,-60,20,22],[200,60,14,24],[255,230,9,26],[300,400,5,30],[255,560,2.5,34],[300,740,1,40],[325,900,0.2,56],[335,1060,0,80]]}],
+ "roads": [
+  {"id":"ring_south_west","type":"asphalt","w":8,"via":["obsidian_harbor","sunspire_resort"]},{"id":"ring_west","type":"asphalt","w":8,"via":["sunspire_resort","goldfield_farms"]},
+  {"id":"ring_cape","type":"asphalt","w":8,"via":["goldfield_farms","gullwing_point"]},{"id":"ring_north_west","type":"asphalt","w":8,"via":["gullwing_point","quiet_pines"]},
+  {"id":"ring_north","type":"asphalt","w":8,"via":["quiet_pines","ironhold_base"]},{"id":"ring_pass","type":"asphalt","w":8,"via":["ironhold_base","frostveil_pass"]},
+  {"id":"ring_observatory","type":"dirt","w":6,"via":["frostveil_pass","starfall_observatory"]},{"id":"ring_east","type":"asphalt","w":8,"via":["starfall_observatory","cinderworks"]},
+  {"id":"ring_mesa","type":"asphalt","w":8,"via":["cinderworks","dustwind_mesa"]},{"id":"ring_south_east","type":"asphalt","w":8,"via":["dustwind_mesa",[430,590],"obsidian_harbor"]},
+  {"id":"spur_harbor","type":"asphalt","w":8,"via":["the_understation","obsidian_harbor"]},{"id":"spur_maple","type":"asphalt","w":7,"via":["the_understation","maple_hollow"]},
+  {"id":"spur_farms","type":"dirt","w":6,"via":["maple_hollow","goldfield_farms"]},{"id":"spur_quarry","type":"dirt","w":6,"via":["copperline_quarry","ironhold_base"]},
+  {"id":"spur_quarry_south","type":"dirt","w":6,"via":["copperline_quarry","the_understation"]},{"id":"spur_dam","type":"asphalt","w":7,"via":["stillwater_dam","the_understation"]},
+  {"id":"spur_cinder","type":"asphalt","w":7,"via":["the_understation","cinderworks"]}
+ ],
+ "road_tunnel": {"id":"northline_tunnel","type":"tunnel","w":8,"via":[[520,-690],[760,-560]]},
+ "secrets": [
+  {"id":"sealed_bunker","name":"Sealed Bunker 9","x":180,"y":-640,"clue":"A vent that blows warm air in the snow, and a number painted on one stone","entry":"Keycard from the command bunker"},
+  {"id":"cave_grotto","name":"Singing Grotto","x":-1000,"y":-250,"clue":"Seabirds circle one spot; at low volume you hear a hum","entry":"Swim under the rock lip"},
+  {"id":"rooftop_cache","name":"Skyline Cache","x":30,"y":790,"clue":"One dark window in a lit tower, and a rope on the crane","entry":"Jump from the crane walkway"},
+  {"id":"shipwreck","name":"The Marrow Queen","x":620,"y":880,"clue":"A mast tip above the water and planks on the beach","entry":"Dive into the hold"},
+  {"id":"root_cellar","name":"Root Cellar","x":-680,"y":-470,"clue":"A ring of white stones under the biggest pine","entry":"Lift the hatch under the leaves"},
+  {"id":"star_vault","name":"Star Vault","x":920,"y":-600,"clue":"The telescope points at a rock face instead of the sky","entry":"Turn the dial to the painted constellation"},
+  {"id":"drowned_village","name":"Drowned Village","x":440,"y":-410,"clue":"A church tip shows when the light is low","entry":"Swim down to the bell room"},
+  {"id":"smugglers_lift","name":"Smugglers' Lift","x":800,"y":620,"clue":"Fresh rope marks on the mesa edge","entry":"Pull the lever behind the market stall"}
+ ],
+ "underground": {
+  "depth_m": 12, "height_m": 4.5,
+  "nodes": [
+   {"id":"hub","name":"Understation Platform","kind":"station","x":-20,"y":110,"w":60,"d":26},{"id":"harbor","name":"Harbor Station","kind":"station","x":-20,"y":790,"w":44,"d":22},
+   {"id":"north","name":"North Junction","kind":"junction","x":-20,"y":-210,"w":16,"d":16},{"id":"iron","name":"Ironhold Command","kind":"bunker","x":-20,"y":-700,"w":36,"d":28},
+   {"id":"armory","name":"Armory","kind":"bunker","x":-70,"y":-700,"w":20,"d":16,"dead_end":true},{"id":"vault","name":"The Vault","kind":"vault","x":40,"y":-700,"w":18,"d":14,"dead_end":true},
+   {"id":"mine","name":"Frostveil Mine","kind":"utility","x":420,"y":-210,"w":18,"d":18},{"id":"adit","name":"Adit Head","kind":"utility","x":420,"y":-640,"w":20,"d":16},
+   {"id":"east","name":"East Junction","kind":"junction","x":420,"y":110,"w":16,"d":16},{"id":"south","name":"Pump Room","kind":"utility","x":420,"y":790,"w":20,"d":18},
+   {"id":"cinder","name":"Cinderworks Basement","kind":"utility","x":880,"y":110,"w":22,"d":18},{"id":"cinder_up","name":"Furnace Cellar","kind":"utility","x":880,"y":-90,"w":28,"d":20},
+   {"id":"med","name":"Field Hospital","kind":"bunker","x":-300,"y":110,"w":24,"d":18},{"id":"drain","name":"Maple Drain","kind":"utility","x":-300,"y":360,"w":16,"d":14}
+  ],
+  "links": [["hub","harbor","rail",8],["hub","north","rail",8],["north","iron","utility",6],["iron","armory","utility",4],["iron","vault","secret",4],["north","mine","utility",5],["mine","adit","utility",5],["mine","east","utility",5],["hub","east","rail",8],["east","south","sewer",5],["south","harbor","sewer",5],["east","cinder","rail",8],["cinder","cinder_up","utility",5],["hub","med","utility",5],["med","drain","sewer",4]],
+  "entrances": [["hub","-y","Subway stairs",20],["harbor","-x","Downtown subway"],["iron","-y","Military hatch"],["adit","+x","Mine adit"],["cinder_up","+x","Factory basement"],["drain","-x","Hidden drain cover"],["harbor","+y","Dock service stairs"],["south","+x","River pump hatch"]]
+ }
+}

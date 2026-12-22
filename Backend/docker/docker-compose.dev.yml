@@ -1,0 +1,22 @@
+# Smoke test: one server and two headless clients. Use Tools/run_server_local.sh, which also checks the result.
+name: uc-dev
+x-logs: &logs { driver: json-file, options: { max-size: 50m, max-file: "5" } }
+services:
+  server:
+    build: { context: ../.., dockerfile: Backend/docker/GameServer.Dockerfile }
+    environment: { UC_MODE: solo, UC_MIN_PLAYERS: "2", UC_MATCH_ID: smoke-test, UC_TELEMETRY_URL: "" }
+    ports: ["${PORT:-7777}:7777/udp"]
+    stop_grace_period: 40s
+    mem_limit: 6g
+    cpus: 2
+    logging: *logs
+  client:
+    image: debian:bookworm-slim
+    user: "10001"
+    environment: { HOME: /tmp }
+    volumes: ["../../Build-Output/LinuxClient:/opt/client:ro", "/tmp"]
+    working_dir: /tmp
+    command: ["/opt/client/UniqueCombat/Binaries/Linux/UniqueCombatClient", "UniqueCombat", "server:7777", "-nullrhi", "-nosound", "-unattended", "-stdout", "-log", "-userdir=/tmp/uc"]
+    deploy: { replicas: 2 }
+    depends_on: { server: { condition: service_healthy } }
+    logging: *logs

@@ -1,0 +1,14 @@
+# Test deployment on one machine. Set TOKEN_SECRET, SERVER_KEY and PUBLIC_IP in a private .env file (never commit it).
+services:
+  backend:
+    build: ..
+    environment: { TOKEN_SECRET: "${TOKEN_SECRET:?}", SERVER_KEY: "${SERVER_KEY:?}", MIN_PLAYERS: "${MIN_PLAYERS:-2}" }
+    ports: ["127.0.0.1:8080:8080"]   # put a TLS proxy in front before exposing it
+    volumes: ["data:/data"]
+  game1:
+    image: unique-combat-server:latest
+    environment: { UC_BACKEND_URL: "http://backend:8080", UC_SERVER_KEY: "${SERVER_KEY:?}", UC_SERVER_ID: game1, UC_REGION: eu, UC_PUBLIC_ADDRESS: "${PUBLIC_IP:?}:7777" }
+    ports: ["7777:7777/udp"]
+    stop_grace_period: 40s   # time to upload results after SIGTERM
+    depends_on: [backend]
+volumes: { data: {} }

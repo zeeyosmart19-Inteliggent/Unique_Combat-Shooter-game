@@ -1,0 +1,8 @@
+{ "title": "UNIQUE COMBAT overview", "schemaVersion": 39, "panels": [
+  { "type": "timeseries", "title": "Players in queue", "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 }, "targets": [ { "expr": "sum by (mode) (uc_mm_queue_players)" } ] },
+  { "type": "timeseries", "title": "Matches started / 5 min", "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 }, "targets": [ { "expr": "increase(uc_mm_matches_total[5m])" } ] },
+  { "type": "stat", "title": "Average wait (s)", "gridPos": { "x": 0, "y": 8, "w": 6, "h": 4 }, "targets": [ { "expr": "uc_mm_wait_seconds_avg" } ] },
+  { "type": "stat", "title": "Average match fill", "gridPos": { "x": 6, "y": 8, "w": 6, "h": 4 }, "targets": [ { "expr": "uc_mm_fill_ratio_avg" } ] },
+  { "type": "timeseries", "title": "API error rate", "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 }, "targets": [ { "expr": "rate(uc_http_errors_total[5m]) / rate(uc_http_requests_total[5m])" } ] },
+  { "type": "timeseries", "title": "Game server tick p95 (ms)", "gridPos": { "x": 0, "y": 16, "w": 12, "h": 8 }, "targets": [ { "expr": "uc_server_tick_ms_p95" } ] }
+] }

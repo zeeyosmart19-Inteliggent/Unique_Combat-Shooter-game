@@ -1,0 +1,8 @@
+global: { scrape_interval: 15s }
+rule_files: [ /etc/prometheus/alerts.yml ]
+scrape_configs:
+  - job_name: gateway
+    static_configs: [ { targets: ["gateway:8080"] } ]
+  - job_name: gameservers
+    kubernetes_sd_configs: [ { role: pod, namespaces: { names: [uc] } } ]
+    relabel_configs: [ { source_labels: [__meta_kubernetes_pod_label_game], regex: unique-combat, action: keep }, { source_labels: [__address__], regex: '([^:]+)(?::\d+)?', replacement: '$1:9102', target_label: __address__ } ]

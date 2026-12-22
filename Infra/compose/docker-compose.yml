@@ -1,0 +1,36 @@
+# Local stack: PostgreSQL, Redis, NATS and the gateway. Development only (default passwords below are for localhost).
+# STATUS: written, never started (no Docker on the authoring machine). Start: docker compose -f Infra/compose/docker-compose.yml up --build
+services:
+  postgres:
+    image: postgres:17
+    environment: { POSTGRES_PASSWORD: dev-only-password, POSTGRES_DB: uc }
+    volumes: [ "pgdata:/var/lib/postgresql/data", "../../Services/migrations:/docker-entrypoint-initdb.d:ro" ]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U postgres"], interval: 5s, retries: 10 }
+    ports: ["127.0.0.1:5432:5432"]
+  redis:
+    image: redis:7
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports: ["127.0.0.1:6379:6379"]
+  nats:
+    image: nats:2
+    command: ["-js"]
+    ports: ["127.0.0.1:4222:4222"]
+  gateway:
+    build: { context: ../.., dockerfile: Infra/docker/Dockerfile.services }
+    environment:
+      UC_SERVER_KEY: dev-server-key-dev-server-key-dev-server-key
+      UC_RESULT_KEY: dev-result-key-dev-result-key-dev-result-key
+      UC_MATCH_SECRET: dev-match-secret-dev-match-secret-dev-match
+      DATABASE_URL: postgres://uc_auth@postgres/uc
+      NODE_ENV: development
+    depends_on: { postgres: { condition: service_healthy }, redis: { condition: service_started }, nats: { condition: service_started } }
+    ports: ["127.0.0.1:8080:8080"]
+  prometheus:
+    image: prom/prometheus:v2.55.0
+    volumes: ["../observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro", "../observability/alerts.yml:/etc/prometheus/alerts.yml:ro"]
+    ports: ["127.0.0.1:9090:9090"]
+  grafana:
+    image: grafana/grafana:11.3.0
+    volumes: ["../observability/grafana-dashboard.json:/var/lib/grafana/dashboards/uc.json:ro"]
+    ports: ["127.0.0.1:3000:3000"]
+volumes: { pgdata: {} }

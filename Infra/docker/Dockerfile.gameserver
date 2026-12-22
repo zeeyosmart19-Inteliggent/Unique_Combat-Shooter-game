@@ -1,0 +1,8 @@
+# Dedicated game server image. The packaged Linux server build comes from the Unreal build (Docs/ops, Tools/package_server): copy it into Build/LinuxServer first.
+FROM debian:bookworm-slim
+RUN useradd -m uc && apt-get update && apt-get install -y --no-install-recommends ca-certificates libc6 && rm -rf /var/lib/apt/lists/*
+WORKDIR /srv/uc
+COPY Build/LinuxServer/ ./
+USER uc
+EXPOSE 7777/udp
+ENTRYPOINT ["./UniqueCombatServer.sh", "-log", "-port=7777"]

@@ -1,0 +1,492 @@
+{
+ "skins": [
+  {
+   "id": "m_scarlet",
+   "name": "Scarlet",
+   "rarity": 3,
+   "tag": "Streetwear with a long twin-tail",
+   "file": "m_scarlet.bin",
+   "tex": "m_scarlet.jpg",
+   "lods": [
+    [
+     0,
+     99522,
+     4580928
+    ],
+    [
+     2388528,
+     63300,
+     4979016
+    ],
+    [
+     3907728,
+     28050,
+     5232216
+    ]
+   ],
+   "hand": [
+    0.572,
+    0.447,
+    0.476
+   ],
+   "gloves": false,
+   "head": {
+    "c": [
+     0,
+     1.7,
+     -0.0452
+    ],
+    "w": 0.2556,
+    "top": 1.7
+   },
+   "height": 1.8,
+   "rig": {
+    "hx": 0.081,
+    "hy": 0.9,
+    "th": 0.414,
+    "sh": 0.369,
+    "an": 0.117,
+    "sx": 0.153,
+    "sy": 1.377,
+    "sz": 0,
+    "ua": 0.2033,
+    "fa": 0.1837,
+    "hip": 0.925
+   },
+   "credit": {
+    "title": "Scarlet – Stylized Anime Girl 3D Character",
+    "author": "agra_aoe (https://sketchfab.com/AoG.01)",
+    "url": "https://sketchfab.com/3d-models/scarlet-stylized-anime-girl-3d-character-58749ac0e661480282cf64a982914a11",
+    "license": "CC BY 4.0"
+   }
+  },
+  {
+   "id": "m_striker",
+   "name": "Striker",
+   "rarity": 2,
+   "tag": "Flight jumpsuit and goggles",
+   "file": "m_striker.bin",
+   "tex": "m_striker.jpg",
+   "lods": [
+    [
+     0,
+     26079,
+     1350936
+    ],
+    [
+     625896,
+     21918,
+     1455252
+    ],
+    [
+     1151928,
+     8292,
+     1542924
+    ]
+   ],
+   "hand": [
+    0.088,
+    0.09,
+    0.102
+   ],
+   "gloves": true,
+   "head": {
+    "c": [
+     0,
+     1.666,
+     -0.0194
+    ],
+    "w": 0.171,
+    "top": 1.7658
+   },
+   "height": 1.8,
+   "rig": {
+    "hx": 0.1132,
+    "hy": 0.883,
+    "th": 0.3895,
+    "sh": 0.3914,
+    "an": 0.1087,
+    "sx": 0.1824,
+    "sy": 1.3969,
+    "sz": 0.0309,
+    "ua": 0.3352,
+    "fa": 0.3028,
+    "hip": 0.908
+   },
+   "credit": {
+    "title": "Jumpsuit Low Poly Game Ready (Striker14)",
+    "author": "DanlyVostok (https://sketchfab.com/1799danly)",
+    "url": "https://sketchfab.com/3d-models/jumpsuit-low-poly-game-ready-striker14-da288adbddf949aa85962968732f0999",
+    "license": "CC BY 4.0"
+   }
+  },
+  {
+   "id": "m_vostok",
+   "name": "Vostok",
+   "rarity": 3,
+   "tag": "Plate carrier, balaclava and cap",
+   "file": "m_vostok.bin",
+   "tex": "m_vostok.jpg",
+   "lods": [
+    [
+     0,
+     65763,
+     3035016
+    ],
+    [
+     1578312,
+     44691,
+     3298068
+    ],
+    [
+     2650896,
+     16005,
+     3476832
+    ]
+   ],
+   "hand": [
+    0.259,
+    0.239,
+    0.18
+   ],
+   "gloves": true,
+   "head": {
+    "c": [
+     0,
+     1.7001,
+     -0.076
+    ],
+    "w": 0.1779,
+    "top": 1.8
+   },
+   "height": 1.8,
+   "rig": {
+    "hx": 0.1068,
+    "hy": 0.9276,
+    "th": 0.4479,
+    "sh": 0.365,
+    "an": 0.1379,
+    "sx": 0.1822,
+    "sy": 1.4804,
+    "sz": -0.1134,
+    "ua": 0.2924,
+    "fa": 0.2641,
+    "hip": 0.9526
+   },
+   "credit": {
+    "title": "Military tactical suit (LowPolyGameReady)",
+    "author": "DanlyVostok (https://sketchfab.com/1799danly)",
+    "url": "https://sketchfab.com/3d-models/military-tactical-suit-lowpolygameready-ef698ce36b1545a78ce592dd3db4c7ed",
+    "license": "CC BY 4.0"
+   }
+  },
+  {
+   "id": "m_ranger",
+   "name": "Ranger",
+   "rarity": 2,
+   "tag": "Field soldier with gas mask",
+   "file": "m_ranger.bin",
+   "tex": "m_ranger.jpg",
+   "lods": [
+    [
+     0,
+     96060,
+     4358592
+    ],
+    [
+     2305440,
+     59343,
+     4742832
+    ],
+    [
+     3729672,
+     26205,
+     4980204
+    ]
+   ],
+   "hand": [
+    0.149,
+    0.161,
+    0.117
+   ],
+   "gloves": true,
+   "head": {
+    "c": [
+     0,
+     1.7,
+     0.0359
+    ],
+    "w": 0.2528,
+    "top": 1.8
+   },
+   "height": 1.8,
+   "rig": {
+    "hx": 0.1404,
+    "hy": 0.936,
+    "th": 0.486,
+    "sh": 0.3456,
+    "an": 0.1044,
+    "sx": 0.189,
+    "sy": 1.44,
+    "sz": 0,
+    "ua": 0.2728,
+    "fa": 0.2465,
+    "hip": 0.961
+   },
+   "credit": {
+    "title": "3 soldier low poly (outdated)",
+    "author": "buh (https://sketchfab.com/buh-late)",
+    "url": "https://sketchfab.com/3d-models/3-soldier-low-poly-outdated-9b5bd75966764a87ae09c8b77e21f4c2",
+    "license": "CC BY 4.0"
+   }
+  },
+  {
+   "id": "m_sapper",
+   "name": "Sapper",
+   "rarity": 2,
+   "tag": "Field soldier with radio pack",
+   "file": "m_sapper.bin",
+   "tex": "m_sapper.jpg",
+   "lods": [
+    [
+     0,
+     90414,
+     3997800
+    ],
+    [
+     2169936,
+     53517,
+     4359456
+    ],
+    [
+     3454344,
+     22644,
+     4573524
+    ]
+   ],
+   "hand": [
+    0.152,
+    0.164,
+    0.117
+   ],
+   "gloves": true,
+   "head": {
+    "c": [
+     0,
+     1.7001,
+     -0.004
+    ],
+    "w": 0.2545,
+    "top": 1.8
+   },
+   "height": 1.8,
+   "rig": {
+    "hx": 0.1404,
+    "hy": 0.936,
+    "th": 0.486,
+    "sh": 0.3456,
+    "an": 0.1044,
+    "sx": 0.189,
+    "sy": 1.44,
+    "sz": 0,
+    "ua": 0.2728,
+    "fa": 0.2465,
+    "hip": 0.961
+   },
+   "credit": {
+    "title": "3 soldier low poly (outdated)",
+    "author": "buh (https://sketchfab.com/buh-late)",
+    "url": "https://sketchfab.com/3d-models/3-soldier-low-poly-outdated-9b5bd75966764a87ae09c8b77e21f4c2",
+    "license": "CC BY 4.0"
+   }
+  },
+  {
+   "id": "m_marshal",
+   "name": "Marshal",
+   "rarity": 2,
+   "tag": "Field soldier, open face",
+   "file": "m_marshal.bin",
+   "tex": "m_marshal.jpg",
+   "lods": [
+    [
+     0,
+     90414,
+     3997800
+    ],
+    [
+     2169936,
+     53523,
+     4359456
+    ],
+    [
+     3454488,
+     22638,
+     4573548
+    ]
+   ],
+   "hand": [
+    0.296,
+    0.263,
+    0.221
+   ],
+   "gloves": false,
+   "head": {
+    "c": [
+     0,
+     1.7001,
+     -0.004
+    ],
+    "w": 0.2545,
+    "top": 1.8
+   },
+   "height": 1.8,
+   "rig": {
+    "hx": 0.1404,
+    "hy": 0.936,
+    "th": 0.486,
+    "sh": 0.3456,
+    "an": 0.1044,
+    "sx": 0.189,
+    "sy": 1.44,
+    "sz": 0,
+    "ua": 0.2728,
+    "fa": 0.2465,
+    "hip": 0.961
+   },
+   "credit": {
+    "title": "3 soldier low poly (outdated)",
+    "author": "buh (https://sketchfab.com/buh-late)",
+    "url": "https://sketchfab.com/3d-models/3-soldier-low-poly-outdated-9b5bd75966764a87ae09c8b77e21f4c2",
+    "license": "CC BY 4.0"
+   }
+  },
+  {
+   "id": "m_sentinel",
+   "name": "Sentinel",
+   "rarity": 4,
+   "tag": "Modern combat uniform, helmet and goggles",
+   "file": "m_sentinel.bin",
+   "tex": "m_sentinel.jpg",
+   "lods": [
+    [
+     0,
+     239001,
+     8845128
+    ],
+    [
+     5736024,
+     105279,
+     9801132
+    ],
+    [
+     8262720,
+     24267,
+     10222248
+    ]
+   ],
+   "hand": [
+    0.156,
+    0.161,
+    0.16
+   ],
+   "gloves": true,
+   "head": {
+    "c": [
+     0,
+     1.7,
+     -0.03
+    ],
+    "w": 0.3156,
+    "top": 1.8
+   },
+   "height": 1.8,
+   "rig": {
+    "hx": 0.108,
+    "hy": 0.927,
+    "th": 0.432,
+    "sh": 0.3906,
+    "an": 0.1044,
+    "sx": 0.162,
+    "sy": 1.44,
+    "sz": 0,
+    "ua": 0.2479,
+    "fa": 0.2239,
+    "hip": 0.952
+   },
+   "credit": {
+    "title": "Modern Soldier",
+    "author": "Blue Spirit (https://sketchfab.com/Blue-Spirit)",
+    "url": "https://sketchfab.com/3d-models/modern-soldier-358b4fb07f0146cb9b9063342db5897a",
+    "license": "CC BY 4.0"
+   }
+  }
+ ],
+ "masks": [
+  {
+   "id": "gasmask",
+   "name": "Gas Mask",
+   "price": 900,
+   "fit": "face",
+   "lod": [
+    0,
+    25146
+   ]
+  },
+  {
+   "id": "ghost",
+   "name": "Ghost Mask",
+   "price": 1200,
+   "fit": "face",
+   "lod": [
+    603504,
+    25032
+   ]
+  },
+  {
+   "id": "hockey",
+   "name": "Hockey Mask",
+   "price": 700,
+   "fit": "face",
+   "lod": [
+    1204272,
+    23583
+   ]
+  },
+  {
+   "id": "ballistic",
+   "name": "Ballistic Mask",
+   "price": 1100,
+   "fit": "face",
+   "lod": [
+    1770264,
+    22629
+   ]
+  },
+  {
+   "id": "monkey",
+   "name": "Monkey Mask",
+   "price": 800,
+   "fit": "head",
+   "lod": [
+    2313360,
+    21591
+   ]
+  },
+  {
+   "id": "shemagh",
+   "name": "Shemagh",
+   "price": 600,
+   "fit": "head",
+   "lod": [
+    2831544,
+    21261
+   ]
+  }
+ ],
+ "maskCredit": {
+  "title": "Helmet Mask Shemagh Pack",
+  "author": "00amza (https://sketchfab.com/00amza)",
+  "url": "https://sketchfab.com/3d-models/helmet-mask-shemagh-pack-1d1889514b5047189d64ea690777134a",
+  "license": "CC BY 4.0"
+ }
+}

@@ -1,0 +1,9 @@
+# Backend services image. Node built-ins only, so there is no dependency install step.
+FROM node:24-slim
+WORKDIR /app
+COPY Services/ ./Services/
+USER node
+ENV NODE_ENV=production
+EXPOSE 8080
+HEALTHCHECK --interval=10s --timeout=3s CMD node -e "fetch('http://127.0.0.1:8080/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+CMD ["node", "Services/server.mjs"]

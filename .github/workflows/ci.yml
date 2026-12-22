@@ -1,0 +1,109 @@
+name: ci
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_dispatch:
+  schedule: [{ cron: "0 2 * * *" }]   # nightly packages, 02:00 UTC
+permissions: { contents: read }
+concurrency: { group: "ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}", cancel-in-progress: "${{ github.event_name == 'pull_request' }}" }
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 Tools/lint_docs.py
+      - run: python3 Tools/gen_telemetry.py --check
+      - run: python3 Tools/gen_commands.py --check
+      - name: Required docs exist
+        run: |
+          for f in Docs/architecture/00_overview.md Docs/architecture/01_authority_model.md Docs/architecture/02_modules.md Docs/architecture/03_data_schemas.md Docs/standards/coding_standard.md Docs/standards/naming.md Docs/standards/git_workflow.md Docs/decisions/ADR-0001-engine.md Docs/decisions/ADR-0002-netcode.md Docs/risk_register.md Docs/legal/original_content_policy.md; do test -f "$f" || { echo "missing $f"; exit 1; }; done
+      - name: Lint markdown
+        uses: DavidAnson/markdownlint-cli2-action@v16
+        with: { globs: "Docs/**/*.md", config: ".markdownlint.json" }
+        continue-on-error: true
+  assets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: false }   # pointers are enough: sizes are written in them
+      - run: python3 Tools/check_assets.py
+  rules-and-backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: sh Tools/rules_tests/run.sh
+      - run: python3 Tools/world/test_world.py
+      - run: python3 Tools/weapons/weapons.py --check
+      - run: python3 Tools/art/art_data.py --check
+      - run: python3 Tools/art/test_art.py
+      - run: python3 Tools/check_source.py
+      - run: python3 Tools/check_rpc.py
+      - run: python3 Tools/loc_check.py
+      - run: python3 Tools/tests/test_tools.py
+      - run: bash Tools/tests/test_entrypoint.sh
+      - run: shellcheck -S warning Tools/*.sh Tools/tests/*.sh Backend/docker/*.sh
+      - run: npm test
+        working-directory: Backend
+      - run: npm test
+        working-directory: Services
+      - name: Generated API client is current
+        run: |
+          cd Services && node tools/gen_ue_client.mjs && git diff --exit-code -- ../Game/Source/UniqueCombat/Online/Generated
+  # Needs your own machines with Unreal installed. Set the repository variable UE_RUNNERS to "true" to turn it on. See Docs/ci.md.
+  # Never offered to pull requests from forks: they would run strangers' code on your machines.
+  unreal:
+    if: vars.UE_RUNNERS == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    needs: [docs, assets, rules-and-backend]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Win64, runner: [self-hosted, Windows, unreal], target: UniqueCombatEditor, platform: Win64, build: 'Engine\Build\BatchFiles\Build.bat', shell: pwsh }
+          - { name: LinuxServer, runner: [self-hosted, Linux, unreal], target: UniqueCombatServer, platform: Linux, build: Engine/Build/BatchFiles/Linux/Build.sh, shell: bash }
+    name: unreal-${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: true, clean: false }
+      - name: Build (Windows)
+        if: matrix.shell == 'pwsh'
+        shell: pwsh
+        run: |
+          & "$env:UE_ROOT\${{ matrix.build }}" ${{ matrix.target }} ${{ matrix.platform }} Development "-project=$env:GITHUB_WORKSPACE\Game\UniqueCombat.uproject" -WaitMutex
+          exit $LASTEXITCODE
+      - name: Build (Linux)
+        if: matrix.shell == 'bash'
+        shell: bash
+        run: '"$UE_ROOT/${{ matrix.build }}" ${{ matrix.target }} ${{ matrix.platform }} Development -project="$GITHUB_WORKSPACE/Game/UniqueCombat.uproject"'
+      - name: Automation tests
+        if: matrix.name == 'Win64'
+        shell: pwsh
+        run: |
+          & "$env:UE_ROOT\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "$env:GITHUB_WORKSPACE\Game\UniqueCombat.uproject" '-ExecCmds=Automation RunTests UniqueCombat; Quit' -unattended -nullrhi -nosplash -stdout "-ReportExportPath=$env:GITHUB_WORKSPACE\Build-Output\tests"
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.name == 'Win64'
+        with: { name: automation-report, path: Build-Output/tests, if-no-files-found: warn, retention-days: 14 }
+  nightly:
+    if: vars.UE_RUNNERS == 'true' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    needs: [unreal]
+    runs-on: [self-hosted, Linux, unreal]
+    timeout-minutes: 360
+    env: { SENTRY_AUTH_TOKEN: "${{ secrets.SENTRY_AUTH_TOKEN }}", SENTRY_ORG: "${{ vars.SENTRY_ORG }}", SENTRY_PROJECT: "${{ vars.SENTRY_PROJECT }}" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: true, clean: false }
+      - run: rm -rf Build-Output && bash Tools/package_server.sh Development --client
+      - name: Upload crash symbols
+        if: env.SENTRY_AUTH_TOKEN != ''
+        run: bash Tools/upload_symbols.sh Build-Output
+      - name: Smoke test
+        run: bash Tools/run_server_local.sh docker
+      - uses: actions/upload-artifact@v4
+        with: { name: "nightly-${{ github.sha }}", path: Build-Output/LinuxServer, retention-days: 7, compression-level: 0 }

@@ -1,0 +1,51 @@
+key,en,note
+err.account_locked,Too many tries. Try again in a few minutes.,
+err.bad_credentials,Wrong name or password.,
+err.bad_email,Enter a valid email address.,
+err.bad_otp,That code is not right or has expired.,
+err.bad_password,Enter a password.,
+err.generic,"Something went wrong. Try again. If it keeps happening, contact support.",
+err.link_collision,That account is already linked to another player.,
+err.mfa_required,Enter the 6-digit code from your authenticator app.,
+err.parental_consent,A parent or guardian must approve this account first.,
+err.signed_out,You were signed out. Sign in again to continue.,
+err.slow_down,Please wait a moment and try again.,
+err.too_young,You must be older to create an account.,
+err.weak_password,Choose a longer password.,
+name.bad_character,"Use only letters, numbers and underscore.",
+name.not_allowed,That name is not allowed.,
+name.taken,That name is taken.,
+name.too_long,Names can have at most 16 characters.,
+name.too_short,Names need at least 3 characters.,
+party.too_large,Your party is too large for this mode.,
+party.waiting,Waiting for your party.,
+play.leader_cancels,Only the party leader can cancel the search.,
+play.leader_starts,The party leader starts the match.,
+play.party_too_large,Your party is too large for this mode.,
+play.waiting_party,Waiting for everyone to be ready.,
+queue.banned,This account cannot play online right now.,
+queue.closed,Matchmaking is closed for now.,
+queue.no_match,No match found. Try again.,
+queue.region,No servers are available in your region right now.,
+queue.version,Update the game to play online.,
+shop.new_account,New accounts have a purchase limit for the first day.,
+shop.not_enough,Not enough coins.,
+shop.owned,You already own this item.,
+shop.price_changed,The price changed. Check it and confirm again.,
+shop.rotated,This item left the shop.,
+shop.slow_down,You are buying very fast. Wait a moment.,
+tut.build,Press {Build} to build a wall.,placeholders in {braces} must be kept in every language
+tut.done,You are ready for a real match.,
+tut.edit,Press {Edit} to edit a piece.,placeholders in {braces} must be kept in every language
+tut.equip,Press {Slot1} to equip your weapon.,placeholders in {braces} must be kept in every language
+tut.heal,Use a bandage with {Use} to heal.,placeholders in {braces} must be kept in every language
+tut.jump,Jump with {Jump}.,placeholders in {braces} must be kept in every language
+tut.look,Look around with {Look}.,placeholders in {braces} must be kept in every language
+tut.loot,Open the chest and take what you need.,
+tut.move,Move with {Keys}.,placeholders in {braces} must be kept in every language
+tut.pickup,Walk up to the item and press {Interact} to pick it up.,placeholders in {braces} must be kept in every language
+tut.reload,Press {Reload} to reload.,placeholders in {braces} must be kept in every language
+tut.revive,Hold {Interact} to revive a downed teammate.,placeholders in {braces} must be kept in every language
+tut.shoot,Aim and shoot with {Fire}.,placeholders in {braces} must be kept in every language
+tut.sprint,Hold {Sprint} to sprint.,placeholders in {braces} must be kept in every language
+tut.storm,The storm closes in. Stay inside the safe circle.,

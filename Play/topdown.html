@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UNIQUE COMBAT - Aurelia (offline browser prototype)</title>
+<style>
+html,body{margin:0;height:100%;background:#0B1622;color:#F4F1EA;font:15px system-ui,sans-serif;overflow:hidden}
+[hidden]{display:none!important}
+canvas{display:block;width:100%;height:100%}
+#ui{position:fixed;inset:0;pointer-events:none}
+.box{position:absolute;background:#0B1622cc;padding:8px 12px;border-radius:8px}
+#menu{position:fixed;inset:0;background:#0B1622f2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
+button{background:#FF7A3D;color:#0B1622;border:0;border-radius:8px;font:700 18px system-ui;padding:14px 36px;cursor:pointer;min-height:48px}
+.bar{width:320px;height:12px;background:#24384d;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:#2FD6C3}
+small{opacity:.75;max-width:520px}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="ui" hidden>
+ <div class="box" style="left:12px;top:12px" id="stat"></div>
+ <div class="box" style="left:12px;bottom:12px" id="hp"></div>
+ <div class="box" style="right:12px;top:12px" id="zone"></div>
+ <canvas id="mm" width="180" height="180" style="position:absolute;right:12px;top:64px;width:180px;height:180px;border-radius:8px;background:#0B1622cc"></canvas>
+ <div class="box" style="left:50%;bottom:12px;transform:translateX(-50%)" id="gun"></div>
+</div>
+<div id="menu">
+ <h1 style="margin:0;letter-spacing:.2em">UNIQUE COMBAT</h1>
+ <div>Island of Aurelia · created by ZEEYO</div>
+ <div id="pass"></div>
+ <button id="go">DROP IN</button>
+ <small><b>WASD</b> move · <b>mouse</b> aim · <b>click</b> shoot · <b>R</b> reload · <b>E</b> pick up / heal · <b>1-2</b> weapon. Stay inside the circle. The minimap (top right) shows the storm, the next circle (white) and enemies for 2 s after they shoot. Last one standing wins.<br><br>
+ This is a small <b>offline browser prototype</b> to try the rules and the pass. It is not the Unreal game. The 29 opponents are practice bots (they loot, heal, run from the storm, strafe, lead their shots and investigate gunfire), not players, and nothing here is saved except your pass progress in this browser.</small>
+ <div id="res"></div>
+</div>
+<script>
+// XP and pass numbers copied from Services/progression (XP_CONFIG, PASS): 2000 XP per tier, 100 tiers.
+const XP={perMinute:12,perElim:60,place:[[1,500],[5,250],[10,150],[25,75]],firstWin:300},PASS={xpPerTier:2000,tiers:100};
+const W=4000,H=4000,cv=document.getElementById('c'),g=cv.getContext('2d');
+let S,keys={},mouse={x:0,y:0,d:false},last=0;
+const WEAPONS=[{n:'Pistol',dmg:18,rate:.28,mag:12,speed:1100,spread:.03,range:700,col:'#F4F1EA'},{n:'Rifle',dmg:22,rate:.11,mag:30,speed:1500,spread:.05,range:1000,col:'#2FD6C3'},{n:'Shotgun',dmg:11,rate:.8,mag:6,speed:1000,spread:.22,range:420,col:'#FF7A3D',pellets:7},{n:'Sniper',dmg:80,rate:1.3,mag:4,speed:2600,spread:.003,range:1800,col:'#c9a2ff'}];
+function rnd(a,b){return a+Math.random()*(b-a)}
+function load(){return +localStorage.getItem('uc_xp')||0}
+function showPass(){const xp=load(),t=Math.min(100,Math.floor(xp/PASS.xpPerTier)),into=(xp%PASS.xpPerTier)/PASS.xpPerTier;
+ document.getElementById('pass').innerHTML=`Battle pass tier <b>${t}</b> / ${PASS.tiers} · ${PASS.xpPerTier} XP per tier<div class="bar" style="margin:6px auto"><i style="width:${t>=100?100:into*100}%"></i></div>`}
+function mk(bot){const a=rnd(0,6.28),r=rnd(0,1700);return{x:W/2+Math.cos(a)*r,y:H/2+Math.sin(a)*r,hp:100,sh:0,w:[{...WEAPONS[0],ammo:12}],cur:0,rel:0,cd:0,bot,ang:0,kills:0,vx:0,vy:0,tgt:null,ai:rnd(0,2),name:bot?'Bot '+Math.floor(rnd(1,99)):'You',aggr:rnd(.2,1),react:rnd(.25,.7),strafe:Math.random()<.5?1:-1,seen:0,heard:null,mode:'loot',dest:null,heal:0,ping:0}}
+function start(){S={t:0,p:mk(false),bots:[],loot:[],bul:[],ring:{x:W/2,y:H/2,r:2100,tx:W/2,ty:H/2,tr:2100,phase:0,next:40,shrink:0},over:false,firstWin:!localStorage.getItem('uc_win_'+new Date().toDateString())};
+ for(let i=0;i<29;i++)S.bots.push(mk(true));
+ for(let i=0;i<260;i++){const k=Math.random(),a=rnd(0,6.28),r=Math.sqrt(Math.random())*1900;S.loot.push({x:W/2+Math.cos(a)*r,y:H/2+Math.sin(a)*r,k:k<.45?'heal':k<.6?'shield':k<.78?'rifle':k<.9?'shotgun':k<.96?'sniper':'ammo'})}
+ document.getElementById('menu').hidden=true;document.getElementById('ui').hidden=false;last=performance.now();requestAnimationFrame(tick)}
+function give(u,k){if(k==='heal'){if(u.hp<100){u.hp=Math.min(100,u.hp+40);return true}return false}if(k==='shield'){if(u.sh<100){u.sh=Math.min(100,u.sh+40);return true}return false}
+ if(k==='ammo'){u.w.forEach(w=>w.ammo=w.mag);return true}
+ const base={rifle:1,shotgun:2,sniper:3}[k],have=u.w.find(w=>w.n===WEAPONS[base].n);if(have){have.ammo=have.mag;return true}
+ if(u.w.length<2)u.w.push({...WEAPONS[base],ammo:WEAPONS[base].mag});else u.w[u.cur]={...WEAPONS[base],ammo:WEAPONS[base].mag};return true}
+function fire(u,ang){const w=u.w[u.cur];if(!w||u.cd>0||u.rel>0)return;if(w.ammo<=0){u.rel=1.4;return}w.ammo--;u.cd=w.rate;u.ping=2;for(const o of S.bots)if(o!==u&&!o.dead&&Math.hypot(o.x-u.x,o.y-u.y)<900)o.heard={x:u.x,y:u.y,t:S.t};
+ for(let i=0;i<(w.pellets||1);i++){const a=ang+rnd(-w.spread,w.spread);S.bul.push({x:u.x,y:u.y,vx:Math.cos(a)*w.speed,vy:Math.sin(a)*w.speed,dmg:w.dmg,left:w.range,own:u,col:w.col})}}
+function hurt(u,d,by){if(u.dead)return;if(u.sh>0){const s=Math.min(u.sh,d);u.sh-=s;d-=s}u.hp-=d;if(u.hp<=0){u.dead=true;u.place=S.bots.filter(b=>!b.dead&&b!==u).length+1;if(by&&by!==u)by.kills++;if(u===S.p)end(false)}}
+function end(win){if(S.over)return;S.over=true;const p=S.p,secs=S.t,place=win?1:p.place;
+ let xp=Math.round(Math.min(secs/60,25)*XP.perMinute)+Math.min(p.kills,10)*XP.perElim+Math.max(0,p.kills-10)*XP.perElim*.5+((XP.place.find(([k])=>place<=k)||[0,0])[1])+(win&&S.firstWin?XP.firstWin:0);
+ if(secs<180)xp=Math.round(xp*.25);xp=Math.round(xp);if(win)localStorage.setItem('uc_win_'+new Date().toDateString(),'1');
+ const before=load();localStorage.setItem('uc_xp',before+xp);
+ setTimeout(()=>{document.getElementById('menu').hidden=false;document.getElementById('ui').hidden=true;showPass();
+  document.getElementById('res').innerHTML=`<h2 style="margin:6px">${win?'VICTORY':'ELIMINATED'} · place ${place}</h2>${p.kills} eliminations · ${Math.floor(secs)} s · <b>+${xp} XP</b> · pass tier ${Math.floor(before/PASS.xpPerTier)} → ${Math.min(100,Math.floor((before+xp)/PASS.xpPerTier))}`;document.getElementById('go').textContent='DROP IN AGAIN'},900)}
+function step(dt){const s=S,p=s.p;s.t+=dt;
+ // storm
+ const R=s.ring;if(s.t>R.next&&R.phase<6&&!R.shrink){R.shrink=1;R.tr=R.r*.62;const a=rnd(0,6.28),d=rnd(0,R.r-R.tr);R.tx=R.x+Math.cos(a)*d;R.ty=R.y+Math.sin(a)*d;R.from={x:R.x,y:R.y,r:R.r}}
+ if(R.shrink){R.shrink+=dt/25;const k=Math.min(1,R.shrink-1+0);const f=Math.min(1,(R.shrink-1)*1);const q=Math.min(1,(R.shrink-1)/1);const e=Math.min(1,Math.max(0,(R.shrink-1)));R.x=R.from.x+(R.tx-R.from.x)*e;R.y=R.from.y+(R.ty-R.from.y)*e;R.r=R.from.r+(R.tr-R.from.r)*e;if(e>=1){R.shrink=0;R.phase++;R.next=s.t+25}}
+ const all=[p,...s.bots].filter(u=>!u.dead);
+ for(const u of all){u.cd-=dt;if(u.rel>0){u.rel-=dt;if(u.rel<=0){const w=u.w[u.cur];w.ammo=w.mag}}
+  if(Math.hypot(u.x-R.x,u.y-R.y)>R.r)hurt(u,(1+R.phase*1.2)*dt,null);}
+ // player
+ let mx=(keys.d?1:0)-(keys.a?1:0),my=(keys.s?1:0)-(keys.w?1:0),m=Math.hypot(mx,my)||1;p.x+=mx/m*230*dt;p.y+=my/m*230*dt;
+ p.x=Math.max(0,Math.min(W,p.x));p.y=Math.max(0,Math.min(H,p.y));p.ang=Math.atan2(mouse.y-cv.height/2,mouse.x-cv.width/2);if(mouse.d)fire(p,p.ang);
+ // bots: loot early, run from the storm, heal when safe, fight with strafing and lead, investigate gunfire, retreat when weak
+ for(const b of s.bots){if(b.dead)continue;b.ai-=dt;b.ping-=dt;const w=b.w[b.cur];
+  if(b.ai<=0){b.ai=rnd(.25,.6);
+   let best=null,bd=Infinity;for(const o of all){if(o===b)continue;const d=Math.hypot(o.x-b.x,o.y-b.y);if(d<bd){bd=d;best=o}}
+   if(best&&bd<760){if(b.tgt!==best)b.seen=0;b.tgt=best}else if(bd>900)b.tgt=null;
+   const rd=Math.hypot(b.x-R.x,b.y-R.y),outside=rd>R.r*.82||(R.shrink&&Math.hypot(b.x-R.tx,b.y-R.ty)>R.tr*.85),weak=b.hp+b.sh<45;
+   b.mode=outside?'zone':(b.tgt&&weak&&bd<400)?'flee':b.tgt?'fight':(b.hp<70||b.sh<30)&&b.heal>0?'heal':(b.heard&&s.t-b.heard.t<6&&b.aggr>.5)?'investigate':'loot';
+   if(b.mode==='loot'){let bl=null,ld=Infinity;for(const l of s.loot){if(l.taken)continue;const d=Math.hypot(l.x-b.x,l.y-b.y);const want=(l.k==='heal'||l.k==='shield')?(b.hp<100||b.sh<60?1:3):(b.w.length<2||l.k==='sniper'||l.k==='rifle'?1:2.5);if(d*want<ld){ld=d*want;bl=l}}b.dest=bl}
+   // pick the best weapon for the distance
+   if(b.tgt&&b.w.length>1){const d=bd;b.cur=d<300?b.w.findIndex(x=>x.n==='Shotgun')>=0?b.w.findIndex(x=>x.n==='Shotgun'):b.cur:d>600?b.w.reduce((bi,x,i)=>x.range>b.w[bi].range?i:bi,0):b.cur}}
+  let vx=0,vy=0,spd=150;
+  if(b.mode==='zone'){const a=Math.atan2((R.shrink?R.ty:R.y)-b.y,(R.shrink?R.tx:R.x)-b.x);vx=Math.cos(a);vy=Math.sin(a);spd=190}
+  else if(b.mode==='loot'&&b.dest&&!b.dest.taken){const a=Math.atan2(b.dest.y-b.y,b.dest.x-b.x);vx=Math.cos(a);vy=Math.sin(a);spd=170;
+   if(Math.hypot(b.dest.x-b.x,b.dest.y-b.y)<30){if(give(b,b.dest.k)){const k=b.dest.k;if(k==='heal'||k==='shield')b.heal++;else b.cur=b.w.length-1;b.dest.taken=true}else{b.dest.taken=true}b.dest=null;b.ai=0}}
+  else if(b.mode==='heal'){b.healT=(b.healT||0)+dt;if(b.healT>2.2){b.healT=0;b.heal--;b.hp=Math.min(100,b.hp+40);b.sh=Math.min(100,b.sh+25)}}
+  else if(b.mode==='investigate'&&b.heard){const a=Math.atan2(b.heard.y-b.y,b.heard.x-b.x);vx=Math.cos(a);vy=Math.sin(a);spd=140}
+  else if(b.mode==='flee'&&b.tgt){const a=Math.atan2(b.y-b.tgt.y,b.x-b.tgt.x);vx=Math.cos(a);vy=Math.sin(a);spd=200}
+  if(b.mode==='fight'&&b.tgt&&!b.tgt.dead){const T=b.tgt,dx=T.x-b.x,dy=T.y-b.y,d=Math.hypot(dx,dy)||1;b.seen+=dt;
+   const lead=d/w.speed,pvx=T===s.p?(((keys.d?1:0)-(keys.a?1:0))*230):0,pvy=T===s.p?(((keys.s?1:0)-(keys.w?1:0))*230):0;
+   const tx=T.x+(T===s.p?pvx:Math.cos(T.mv||0)*(T.go?150:0))*lead*.85,ty=T.y+(T===s.p?pvy:Math.sin(T.mv||0)*(T.go?150:0))*lead*.85;
+   b.ang=Math.atan2(ty-b.y,tx-b.x)+rnd(-.07,.07)*(1.4-b.aggr);
+   const ideal=w.range*.5,fwd=d>ideal*1.25?1:d<ideal*.55?-1:0;if(Math.random()<dt*.6)b.strafe*=-1;
+   vx=Math.cos(b.ang)*fwd+Math.cos(b.ang+1.57)*b.strafe*.8;vy=Math.sin(b.ang)*fwd+Math.sin(b.ang+1.57)*b.strafe*.8;spd=160;
+   if(b.seen>b.react&&d<w.range*.9&&Math.random()<dt*(2+b.aggr*5))fire(b,b.ang);
+   if(w.ammo<=0&&b.rel<=0)b.rel=1.4}
+  else if(vx||vy){b.ang=Math.atan2(vy,vx)}
+  const m=Math.hypot(vx,vy);if(m>0.01){b.x+=vx/m*spd*dt;b.y+=vy/m*spd*dt;b.go=true;b.mv=Math.atan2(vy,vx)}else b.go=false;
+  b.x=Math.max(0,Math.min(W,b.x));b.y=Math.max(0,Math.min(H,b.y));
+  if(b.mode!=='fight'&&w.ammo<w.mag*.4&&b.rel<=0)b.rel=1.4}
+ // bullets
+ for(const b of s.bul){const mv=Math.hypot(b.vx,b.vy)*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.left-=mv;
+  for(const u of all){if(u===b.own||u.dead)continue;if(Math.hypot(u.x-b.x,u.y-b.y)<18){hurt(u,b.dmg,b.own);b.left=0;break}}}
+ s.bul=s.bul.filter(b=>b.left>0);
+ // pickups by E
+ if(keys.e){keys.e=false;let n=null,nd=70;for(const l of s.loot){if(l.taken)continue;const d=Math.hypot(l.x-p.x,l.y-p.y);if(d<nd){nd=d;n=l}}if(n&&give(p,n.k)){n.taken=true;if(['rifle','shotgun','sniper'].includes(n.k))p.cur=p.w.length-1}}
+ if(!p.dead&&s.bots.every(b=>b.dead))end(true)}
+function draw(){const s=S,p=s.p;cv.width=innerWidth;cv.height=innerHeight;const cx=p.x-cv.width/2,cy=p.y-cv.height/2;
+ g.fillStyle='#10324a';g.fillRect(0,0,cv.width,cv.height);g.save();g.translate(-cx,-cy);
+ g.fillStyle='#2e4a38';g.beginPath();g.arc(W/2,H/2,2150,0,7);g.fill();g.fillStyle='#d9c98f';g.lineWidth=0;g.beginPath();g.arc(W/2,H/2,2150,0,7);g.arc(W/2,H/2,2060,0,7,true);g.fill('evenodd');
+ g.strokeStyle='#ffffff10';for(let x=0;x<=W;x+=200){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke();g.beginPath();g.moveTo(0,x);g.lineTo(W,x);g.stroke()}
+ const cols={heal:'#7CFC9A',shield:'#4aa3ff',rifle:'#2FD6C3',shotgun:'#FF7A3D',sniper:'#c9a2ff',ammo:'#ddd'};
+ for(const l of s.loot){if(l.taken)continue;if(Math.abs(l.x-p.x)>cv.width||Math.abs(l.y-p.y)>cv.height)continue;g.fillStyle=cols[l.k];g.fillRect(l.x-6,l.y-6,12,12)}
+ for(const u of [...s.bots,p]){if(u.dead)continue;g.fillStyle=u===p?'#F4F1EA':'#e05a5a';g.beginPath();g.arc(u.x,u.y,16,0,7);g.fill();g.strokeStyle=u.w[u.cur].col;g.lineWidth=5;g.beginPath();g.moveTo(u.x,u.y);g.lineTo(u.x+Math.cos(u.ang)*28,u.y+Math.sin(u.ang)*28);g.stroke()}
+ g.fillStyle='#FFD36B';for(const b of s.bul)g.fillRect(b.x-2,b.y-2,4,4);
+ g.lineWidth=8;g.strokeStyle='#8a4dff';g.beginPath();g.arc(s.ring.x,s.ring.y,s.ring.r,0,7);g.stroke();g.fillStyle='#8a4dff26';g.beginPath();g.rect(-9999,-9999,2e4,2e4);g.arc(s.ring.x,s.ring.y,s.ring.r,0,7,true);g.fill('evenodd');g.restore();
+  {const m=document.getElementById('mm').getContext('2d'),k=180/W*1.0;m.clearRect(0,0,180,180);m.fillStyle='#10324a';m.fillRect(0,0,180,180);m.fillStyle='#2e4a38';m.beginPath();m.arc(W/2*k,H/2*k,2150*k,0,7);m.fill();
+  m.strokeStyle='#8a4dff';m.lineWidth=2;m.beginPath();m.arc(s.ring.x*k,s.ring.y*k,s.ring.r*k,0,7);m.stroke();
+  if(s.ring.shrink){m.strokeStyle='#ffffff';m.lineWidth=1;m.beginPath();m.arc(s.ring.tx*k,s.ring.ty*k,s.ring.tr*k,0,7);m.stroke()}
+  for(const l of s.loot){if(!l.taken&&Math.hypot(l.x-p.x,l.y-p.y)<500){m.fillStyle='#ffffff55';m.fillRect(l.x*k-1,l.y*k-1,2,2)}}
+  for(const b of s.bots){if(!b.dead&&b.ping>0){m.fillStyle='#ff5a5a';m.beginPath();m.arc(b.x*k,b.y*k,3,0,7);m.fill()}}   // enemies show only for 2 s after they fire
+  m.fillStyle='#F4F1EA';m.save();m.translate(p.x*k,p.y*k);m.rotate(p.ang);m.beginPath();m.moveTo(6,0);m.lineTo(-4,4);m.lineTo(-4,-4);m.fill();m.restore();
+  m.strokeStyle='#ffffff40';const vw=cv.width*k,vh=cv.height*k;m.strokeRect(p.x*k-vw/2,p.y*k-vh/2,vw,vh)}
+ const alive=s.bots.filter(b=>!b.dead).length+(p.dead?0:1),w=p.w[p.cur];
+ document.getElementById('stat').textContent=`Alive ${alive} · Eliminations ${p.kills} · ${Math.floor(s.t)} s`;
+ document.getElementById('hp').innerHTML=`Health ${Math.max(0,Math.ceil(p.hp))} · Shield ${Math.ceil(p.sh)}`;
+ document.getElementById('zone').textContent=s.ring.shrink?'Storm closing!':`Storm moves in ${Math.max(0,Math.ceil(s.ring.next-s.t))} s`;
+ document.getElementById('gun').textContent=`${p.w.map((x,i)=>(i===p.cur?'[':'')+x.n+(i===p.cur?']':'')).join('  ')}  ·  ${p.rel>0?'reloading…':w.ammo+'/'+w.mag}`}
+function tick(t){if(!S||S.over&&!S.p.dead&&false)return;const dt=Math.min(.05,(t-last)/1000);last=t;if(!S.over)step(dt);draw();if(document.getElementById('menu').hidden)requestAnimationFrame(tick)}
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=true;if(k==='r'&&S&&S.p.rel<=0)S.p.rel=1.4;if(k==='1'&&S)S.p.cur=0;if(k==='2'&&S&&S.p.w.length>1)S.p.cur=1});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
+cv.addEventListener('mousemove',e=>{mouse.x=e.clientX;mouse.y=e.clientY});cv.addEventListener('mousedown',()=>mouse.d=true);addEventListener('mouseup',()=>mouse.d=false);
+document.getElementById('go').onclick=()=>{document.getElementById('res').innerHTML='';start()};showPass();
+</script></body></html>

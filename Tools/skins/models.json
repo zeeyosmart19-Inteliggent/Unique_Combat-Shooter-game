@@ -1,0 +1,37 @@
+{
+  "_doc": "Characters and masks converted into the game by Tools/skins/import.mjs. Every model here is CC BY 4.0 (read from the file's own metadata); credits go to Play/skins/models/CREDITS.md and the in-game locker. joints: shoulder [x,y], wrist [x,y], hip [x,y], knee y, ankle y, neck y, as fractions of the model's height with x measured from the middle of the legs (read off Tools/skins/landmarks.mjs renders). height: the character's height in metres, top of the head to the soles (default 1.8); the whole model is scaled by it alone, so it keeps its own proportions. headDrop / headMeshes: lowers those meshes by that share of the height, for a head that floats above its collar in the original file (Striker's mask and goggles float 2-3.5 cm above an empty collar). rig: 'mixamo' reads the joints and skin weights from the model's own skeleton instead.",
+  "dir": "~/Downloads",
+  "skins": [
+    {"id": "m_scarlet", "name": "Scarlet", "rarity": 3, "tag": "Streetwear with a long twin-tail",
+     "file": "scarlet__stylized_anime_girl_3d_character.glb", "maskDrop": 0.1,
+     "joints": {"shoulder": [0.085, 0.765], "wrist": [0.3, 0.765], "hip": [0.045, 0.5], "knee": 0.27, "ankle": 0.065, "neck": 0.82}},
+    {"id": "m_striker", "name": "Striker", "rarity": 2, "tag": "Flight jumpsuit and goggles",
+     "file": "jumpsuit_low_poly_game_ready_striker14.glb", "rig": "mixamo",
+     "headMeshes": ["Line013_Head_0", "Line014_Glass_0"], "headDrop": 0.019},
+    {"id": "m_vostok", "name": "Vostok", "rarity": 3, "tag": "Plate carrier, balaclava and cap",
+     "file": "military_tactical_suit_lowpolygameready.glb", "rig": "mixamo", "skipUnskinned": true, "skipMaterials": ["HeadphonesT"]},
+    {"id": "m_ranger", "name": "Ranger", "rarity": 2, "tag": "Field soldier with gas mask",
+     "file": "3_soldier_low_poly_outdated.glb", "skin": 0,
+     "joints": {"shoulder": [0.105, 0.8], "wrist": [0.31, 0.597], "hip": [0.078, 0.52], "knee": 0.25, "ankle": 0.058, "neck": 0.84}},
+    {"id": "m_sapper", "name": "Sapper", "rarity": 2, "tag": "Field soldier with radio pack",
+     "file": "3_soldier_low_poly_outdated.glb", "skin": 1,
+     "joints": {"shoulder": [0.105, 0.8], "wrist": [0.31, 0.597], "hip": [0.078, 0.52], "knee": 0.25, "ankle": 0.058, "neck": 0.84}},
+    {"id": "m_marshal", "name": "Marshal", "rarity": 2, "tag": "Field soldier, open face",
+     "file": "3_soldier_low_poly_outdated.glb", "skin": 2,
+     "joints": {"shoulder": [0.105, 0.8], "wrist": [0.31, 0.597], "hip": [0.078, 0.52], "knee": 0.25, "ankle": 0.058, "neck": 0.84}},
+    {"id": "m_sentinel", "name": "Sentinel", "rarity": 4, "tag": "Modern combat uniform, helmet and goggles",
+     "file": "modern_soldier.glb",
+     "joints": {"shoulder": [0.09, 0.8], "wrist": [0.237, 0.583], "hip": [0.06, 0.515], "knee": 0.275, "ankle": 0.058, "neck": 0.845}}
+  ],
+  "masks": {
+    "file": "helmet_mask_shemagh_pack.glb",
+    "items": [
+      {"id": "gasmask", "name": "Gas Mask", "price": 900, "nodes": ["GasMask"], "fit": "face", "width": 0.19},
+      {"id": "ghost", "name": "Ghost Mask", "price": 1200, "nodes": ["GoustMask"], "fit": "face", "width": 0.18},
+      {"id": "hockey", "name": "Hockey Mask", "price": 700, "nodes": ["Mask_J"], "fit": "face", "width": 0.165},
+      {"id": "ballistic", "name": "Ballistic Mask", "price": 1100, "nodes": ["Mask_ballistic"], "fit": "face", "width": 0.17},
+      {"id": "monkey", "name": "Monkey Mask", "price": 800, "nodes": ["MonkeyMask"], "fit": "head", "width": 0.25},
+      {"id": "shemagh", "name": "Shemagh", "price": 600, "nodes": ["Shemagh"], "fit": "head", "width": 0.24}
+    ]
+  }
+}

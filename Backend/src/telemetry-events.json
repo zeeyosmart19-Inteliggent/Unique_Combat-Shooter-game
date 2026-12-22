@@ -1,0 +1,123 @@
+{
+ "common": {
+  "session_id": "string",
+  "build": "string",
+  "platform": "string"
+ },
+ "events": {
+  "app_start": {
+   "sample": 1,
+   "source": "client, server",
+   "about": "The game or server process started.",
+   "fields": {
+    "locale": "string",
+    "cpu_cores": "int",
+    "ram_gb": "int",
+    "gpu_tier": "int",
+    "first_run": "bool"
+   }
+  },
+  "login": {
+   "sample": 1,
+   "source": "client",
+   "about": "A sign-in attempt finished.",
+   "fields": {
+    "method": "string",
+    "ok": "bool",
+    "duration_ms": "int"
+   }
+  },
+  "queue_join": {
+   "sample": 1,
+   "source": "client",
+   "about": "The player entered matchmaking.",
+   "fields": {
+    "mode": "string",
+    "region": "string",
+    "party_size": "int"
+   }
+  },
+  "match_start": {
+   "sample": 1,
+   "source": "server",
+   "about": "The Skybarge departed.",
+   "fields": {
+    "match_id": "string",
+    "mode": "string",
+    "players": "int",
+    "bots": "int",
+    "teams": "int"
+   }
+  },
+  "match_end": {
+   "sample": 1,
+   "source": "server",
+   "about": "A match finished or was cut short.",
+   "fields": {
+    "match_id": "string",
+    "duration_s": "int",
+    "players": "int",
+    "completed": "bool"
+   }
+  },
+  "elimination": {
+   "sample": 0.25,
+   "source": "server",
+   "about": "A player went out. No identities.",
+   "fields": {
+    "match_id": "string",
+    "cause": "string",
+    "item_id": "int",
+    "distance_m": "float",
+    "headshot": "bool",
+    "storm_phase": "int",
+    "match_time_s": "int"
+   }
+  },
+  "purchase": {
+   "sample": 1,
+   "source": "client",
+   "about": "A shop purchase finished. The wallet ledger is the accounting record, not this.",
+   "fields": {
+    "item": "string",
+    "price": "int",
+    "currency": "string",
+    "ok": "bool"
+   }
+  },
+  "crash": {
+   "sample": 1,
+   "source": "client, server",
+   "about": "The previous run did not exit cleanly. Sent at the next start.",
+   "fields": {
+    "previous_build": "string",
+    "uptime_s": "int",
+    "map": "string"
+   }
+  },
+  "perf_sample": {
+   "sample": 0.1,
+   "source": "client, server",
+   "about": "One-minute performance summary.",
+   "fields": {
+    "fps": "float",
+    "frame_ms_p95": "float",
+    "ping_ms": "float",
+    "loss_pct": "float",
+    "server_tick_ms": "float",
+    "memory_mb": "int",
+    "quality": "int",
+    "map": "string"
+   }
+  },
+  "settings_change": {
+   "sample": 1,
+   "source": "client",
+   "about": "The player changed an option.",
+   "fields": {
+    "setting": "string",
+    "value": "string"
+   }
+  }
+ }
+}

@@ -1,0 +1,141 @@
+{
+ "physicsAsset": "PA_UC_Mannequin",
+ "note": "One body per hit zone. Cosmetics never change these.",
+ "bodies": [
+  {
+   "name": "head",
+   "bone": "head",
+   "shape": "sphere",
+   "radiusCm": 11,
+   "lengthCm": 0,
+   "zone": "head",
+   "massKg": 5
+  },
+  {
+   "name": "neck",
+   "bone": "neck_01",
+   "shape": "capsule",
+   "radiusCm": 6.5,
+   "lengthCm": 6,
+   "zone": "head",
+   "massKg": 1.5
+  },
+  {
+   "name": "chest",
+   "bone": "spine_04",
+   "shape": "capsule",
+   "radiusCm": 16,
+   "lengthCm": 14,
+   "zone": "body",
+   "massKg": 20
+  },
+  {
+   "name": "abdomen",
+   "bone": "spine_02",
+   "shape": "capsule",
+   "radiusCm": 14.5,
+   "lengthCm": 10,
+   "zone": "body",
+   "massKg": 14
+  },
+  {
+   "name": "pelvis",
+   "bone": "pelvis",
+   "shape": "capsule",
+   "radiusCm": 15,
+   "lengthCm": 12,
+   "zone": "body",
+   "massKg": 11
+  },
+  {
+   "name": "upperarm_l",
+   "bone": "upperarm_l",
+   "shape": "capsule",
+   "radiusCm": 6,
+   "lengthCm": 22,
+   "zone": "limb",
+   "massKg": 2.2
+  },
+  {
+   "name": "lowerarm_l",
+   "bone": "lowerarm_l",
+   "shape": "capsule",
+   "radiusCm": 5,
+   "lengthCm": 20,
+   "zone": "limb",
+   "massKg": 1.6
+  },
+  {
+   "name": "thigh_l",
+   "bone": "thigh_l",
+   "shape": "capsule",
+   "radiusCm": 9,
+   "lengthCm": 32,
+   "zone": "limb",
+   "massKg": 8
+  },
+  {
+   "name": "calf_l",
+   "bone": "calf_l",
+   "shape": "capsule",
+   "radiusCm": 6.5,
+   "lengthCm": 30,
+   "zone": "limb",
+   "massKg": 3.5
+  },
+  {
+   "name": "foot_l",
+   "bone": "foot_l",
+   "shape": "capsule",
+   "radiusCm": 5,
+   "lengthCm": 14,
+   "zone": "limb",
+   "massKg": 1
+  },
+  {
+   "name": "upperarm_r",
+   "bone": "upperarm_r",
+   "shape": "capsule",
+   "radiusCm": 6,
+   "lengthCm": 22,
+   "zone": "limb",
+   "massKg": 2.2
+  },
+  {
+   "name": "lowerarm_r",
+   "bone": "lowerarm_r",
+   "shape": "capsule",
+   "radiusCm": 5,
+   "lengthCm": 20,
+   "zone": "limb",
+   "massKg": 1.6
+  },
+  {
+   "name": "thigh_r",
+   "bone": "thigh_r",
+   "shape": "capsule",
+   "radiusCm": 9,
+   "lengthCm": 32,
+   "zone": "limb",
+   "massKg": 8
+  },
+  {
+   "name": "calf_r",
+   "bone": "calf_r",
+   "shape": "capsule",
+   "radiusCm": 6.5,
+   "lengthCm": 30,
+   "zone": "limb",
+   "massKg": 3.5
+  },
+  {
+   "name": "foot_r",
+   "bone": "foot_r",
+   "shape": "capsule",
+   "radiusCm": 5,
+   "lengthCm": 14,
+   "zone": "limb",
+   "massKg": 1
+  }
+ ]
+}

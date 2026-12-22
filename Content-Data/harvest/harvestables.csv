@@ -1,0 +1,8 @@
+object_id,name,material,max_health,total_yield,stages,min_tool_tier,weak_spot_radius_deg
+1,Pine,0,120,60,4,0,12
+2,Driftwood Log,0,80,40,3,0,14
+3,Granite Boulder,1,300,90,5,0,10
+4,Slate Outcrop,1,180,60,4,0,12
+5,Scrap Heap,2,240,70,4,1,10
+6,Rusted Container Panel,2,400,120,5,1,9
+7,Supply Crate,0,60,25,3,0,16

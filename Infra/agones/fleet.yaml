@@ -1,0 +1,33 @@
+# One fleet per region (name uc-<region>); matches the allocator's selector. STATUS: written, never applied to a cluster.
+apiVersion: agones.dev/v1
+kind: Fleet
+metadata: { name: uc-eu, namespace: uc }
+spec:
+  replicas: 5
+  scheduling: Packed
+  strategy: { type: RollingUpdate, rollingUpdate: { maxSurge: 25%, maxUnavailable: 0 } }
+  template:
+    metadata: { labels: { game: unique-combat } }
+    spec:
+      ports: [ { name: game, portPolicy: Dynamic, containerPort: 7777, protocol: UDP } ]
+      health: { initialDelaySeconds: 60, periodSeconds: 10, failureThreshold: 4 }
+      template:
+        spec:
+          containers:
+            - name: server
+              image: registry.example.invalid/unique-combat-server:REPLACE_WITH_TAG
+              resources: { requests: { cpu: "1500m", memory: 3Gi }, limits: { cpu: "2", memory: 4Gi } }
+              env:
+                - { name: UC_RESULT_KEY, valueFrom: { secretKeyRef: { name: uc-secrets, key: result-key } } }
+                - { name: UC_BACKEND_URL, value: "https://api.example.invalid" }
+                - { name: UC_SERVER_KEY, valueFrom: { secretKeyRef: { name: uc-secrets, key: server-key } } }
+---
+apiVersion: autoscaling.agones.dev/v1
+kind: FleetAutoscaler
+metadata: { name: uc-eu-autoscaler, namespace: uc }
+spec:
+  fleetName: uc-eu
+  policy:
+    type: Buffer
+    buffer: { bufferSize: 10, minReplicas: 5, maxReplicas: 200 }   # maxReplicas is the cost ceiling for this region; raise on purpose, never automatically
+  sync: { type: FixedInterval, fixedInterval: { seconds: 15 } }

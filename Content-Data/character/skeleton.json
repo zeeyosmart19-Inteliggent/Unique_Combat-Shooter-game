@@ -1,0 +1,1253 @@
+{
+ "skeleton": "SK_UC_Mannequin",
+ "units": "cm",
+ "height": 180,
+ "maxInfluences": {
+  "pc": 8,
+  "mobile": 4
+ },
+ "lodTriangles": {
+  "pc": [
+   70000,
+   32000,
+   14000,
+   5000
+  ],
+  "mobile": [
+   25000,
+   12000,
+   5000
+  ]
+ },
+ "sockets": {
+  "hand_r_weapon": "hand_r",
+  "hand_l_grip": "hand_l",
+  "back_weapon": "spine_04",
+  "back_pack": "spine_03",
+  "head_cosmetic": "head",
+  "glider_root": "spine_05",
+  "harvest_tool": "hand_r",
+  "hip_l": "pelvis",
+  "hip_r": "pelvis"
+ },
+ "bones": [
+  {
+   "name": "root",
+   "parent": null,
+   "head": [
+    0,
+    0,
+    0
+   ],
+   "tail": [
+    0,
+    0,
+    8
+   ]
+  },
+  {
+   "name": "pelvis",
+   "parent": "root",
+   "head": [
+    0,
+    0,
+    95
+   ],
+   "tail": [
+    0,
+    0,
+    103
+   ]
+  },
+  {
+   "name": "spine_01",
+   "parent": "pelvis",
+   "head": [
+    0,
+    0,
+    103
+   ],
+   "tail": [
+    0,
+    0,
+    110
+   ]
+  },
+  {
+   "name": "spine_02",
+   "parent": "spine_01",
+   "head": [
+    0,
+    0,
+    110
+   ],
+   "tail": [
+    0,
+    0,
+    118
+   ]
+  },
+  {
+   "name": "spine_03",
+   "parent": "spine_02",
+   "head": [
+    0,
+    0,
+    118
+   ],
+   "tail": [
+    0,
+    0,
+    127
+   ]
+  },
+  {
+   "name": "spine_04",
+   "parent": "spine_03",
+   "head": [
+    0,
+    0,
+    127
+   ],
+   "tail": [
+    0,
+    0,
+    136
+   ]
+  },
+  {
+   "name": "spine_05",
+   "parent": "spine_04",
+   "head": [
+    0,
+    0,
+    136
+   ],
+   "tail": [
+    0,
+    0,
+    146
+   ]
+  },
+  {
+   "name": "neck_01",
+   "parent": "spine_05",
+   "head": [
+    0,
+    0,
+    147
+   ],
+   "tail": [
+    0,
+    0,
+    151
+   ]
+  },
+  {
+   "name": "neck_02",
+   "parent": "neck_01",
+   "head": [
+    0,
+    0,
+    151
+   ],
+   "tail": [
+    0,
+    0,
+    156
+   ]
+  },
+  {
+   "name": "head",
+   "parent": "neck_02",
+   "head": [
+    0,
+    0,
+    156
+   ],
+   "tail": [
+    0,
+    0,
+    180
+   ]
+  },
+  {
+   "name": "clavicle_l",
+   "parent": "spine_05",
+   "head": [
+    2,
+    0,
+    143
+   ],
+   "tail": [
+    17,
+    0,
+    145
+   ]
+  },
+  {
+   "name": "upperarm_l",
+   "parent": "clavicle_l",
+   "head": [
+    17,
+    0,
+    145
+   ],
+   "tail": [
+    37,
+    0,
+    125
+   ]
+  },
+  {
+   "name": "lowerarm_l",
+   "parent": "upperarm_l",
+   "head": [
+    37,
+    0,
+    125
+   ],
+   "tail": [
+    54,
+    -2,
+    106
+   ]
+  },
+  {
+   "name": "hand_l",
+   "parent": "lowerarm_l",
+   "head": [
+    54,
+    -2,
+    106
+   ],
+   "tail": [
+    61,
+    -3,
+    98
+   ]
+  },
+  {
+   "name": "upperarm_twist_01_l",
+   "parent": "upperarm_l",
+   "head": [
+    23.6,
+    0,
+    138.4
+   ],
+   "tail": [
+    25.6,
+    0,
+    136.4
+   ]
+  },
+  {
+   "name": "upperarm_twist_02_l",
+   "parent": "upperarm_l",
+   "head": [
+    30.2,
+    0,
+    131.8
+   ],
+   "tail": [
+    32.2,
+    0,
+    129.8
+   ]
+  },
+  {
+   "name": "lowerarm_twist_01_l",
+   "parent": "lowerarm_l",
+   "head": [
+    42.61,
+    0,
+    118.73
+   ],
+   "tail": [
+    44.61,
+    0,
+    116.73
+   ]
+  },
+  {
+   "name": "lowerarm_twist_02_l",
+   "parent": "lowerarm_l",
+   "head": [
+    48.22,
+    0,
+    112.46
+   ],
+   "tail": [
+    50.22,
+    0,
+    110.46
+   ]
+  },
+  {
+   "name": "index_metacarpal_l",
+   "parent": "hand_l",
+   "head": [
+    56,
+    -6,
+    104
+   ],
+   "tail": [
+    61,
+    -6,
+    98
+   ]
+  },
+  {
+   "name": "index_01_l",
+   "parent": "index_metacarpal_l",
+   "head": [
+    61,
+    -6,
+    98
+   ],
+   "tail": [
+    63,
+    -6,
+    95
+   ]
+  },
+  {
+   "name": "index_02_l",
+   "parent": "index_01_l",
+   "head": [
+    63,
+    -6,
+    95
+   ],
+   "tail": [
+    65,
+    -6,
+    92
+   ]
+  },
+  {
+   "name": "index_03_l",
+   "parent": "index_02_l",
+   "head": [
+    65,
+    -6,
+    92
+   ],
+   "tail": [
+    67,
+    -6,
+    89
+   ]
+  },
+  {
+   "name": "middle_metacarpal_l",
+   "parent": "hand_l",
+   "head": [
+    56,
+    -4,
+    104
+   ],
+   "tail": [
+    61,
+    -4,
+    98
+   ]
+  },
+  {
+   "name": "middle_01_l",
+   "parent": "middle_metacarpal_l",
+   "head": [
+    61,
+    -4,
+    98
+   ],
+   "tail": [
+    63,
+    -4,
+    95
+   ]
+  },
+  {
+   "name": "middle_02_l",
+   "parent": "middle_01_l",
+   "head": [
+    63,
+    -4,
+    95
+   ],
+   "tail": [
+    65,
+    -4,
+    92
+   ]
+  },
+  {
+   "name": "middle_03_l",
+   "parent": "middle_02_l",
+   "head": [
+    65,
+    -4,
+    92
+   ],
+   "tail": [
+    67,
+    -4,
+    89
+   ]
+  },
+  {
+   "name": "ring_metacarpal_l",
+   "parent": "hand_l",
+   "head": [
+    56,
+    -2,
+    104
+   ],
+   "tail": [
+    61,
+    -2,
+    98
+   ]
+  },
+  {
+   "name": "ring_01_l",
+   "parent": "ring_metacarpal_l",
+   "head": [
+    61,
+    -2,
+    98
+   ],
+   "tail": [
+    63,
+    -2,
+    95
+   ]
+  },
+  {
+   "name": "ring_02_l",
+   "parent": "ring_01_l",
+   "head": [
+    63,
+    -2,
+    95
+   ],
+   "tail": [
+    65,
+    -2,
+    92
+   ]
+  },
+  {
+   "name": "ring_03_l",
+   "parent": "ring_02_l",
+   "head": [
+    65,
+    -2,
+    92
+   ],
+   "tail": [
+    67,
+    -2,
+    89
+   ]
+  },
+  {
+   "name": "pinky_metacarpal_l",
+   "parent": "hand_l",
+   "head": [
+    56,
+    0,
+    104
+   ],
+   "tail": [
+    61,
+    0,
+    98
+   ]
+  },
+  {
+   "name": "pinky_01_l",
+   "parent": "pinky_metacarpal_l",
+   "head": [
+    61,
+    0,
+    98
+   ],
+   "tail": [
+    63,
+    0,
+    95
+   ]
+  },
+  {
+   "name": "pinky_02_l",
+   "parent": "pinky_01_l",
+   "head": [
+    63,
+    0,
+    95
+   ],
+   "tail": [
+    65,
+    0,
+    92
+   ]
+  },
+  {
+   "name": "pinky_03_l",
+   "parent": "pinky_02_l",
+   "head": [
+    65,
+    0,
+    92
+   ],
+   "tail": [
+    67,
+    0,
+    89
+   ]
+  },
+  {
+   "name": "thumb_01_l",
+   "parent": "hand_l",
+   "head": [
+    55,
+    -9,
+    103
+   ],
+   "tail": [
+    56,
+    -10,
+    100
+   ]
+  },
+  {
+   "name": "thumb_02_l",
+   "parent": "thumb_01_l",
+   "head": [
+    56,
+    -10,
+    100
+   ],
+   "tail": [
+    57,
+    -11,
+    97
+   ]
+  },
+  {
+   "name": "thumb_03_l",
+   "parent": "thumb_02_l",
+   "head": [
+    57,
+    -11,
+    97
+   ],
+   "tail": [
+    58,
+    -12,
+    94
+   ]
+  },
+  {
+   "name": "thigh_l",
+   "parent": "pelvis",
+   "head": [
+    10,
+    0,
+    92
+   ],
+   "tail": [
+    10,
+    -1,
+    48
+   ]
+  },
+  {
+   "name": "calf_l",
+   "parent": "thigh_l",
+   "head": [
+    10,
+    -1,
+    48
+   ],
+   "tail": [
+    10,
+    1,
+    9
+   ]
+  },
+  {
+   "name": "foot_l",
+   "parent": "calf_l",
+   "head": [
+    10,
+    1,
+    9
+   ],
+   "tail": [
+    10,
+    -12,
+    3
+   ]
+  },
+  {
+   "name": "ball_l",
+   "parent": "foot_l",
+   "head": [
+    10,
+    -12,
+    3
+   ],
+   "tail": [
+    10,
+    -20,
+    3
+   ]
+  },
+  {
+   "name": "thigh_twist_01_l",
+   "parent": "thigh_l",
+   "head": [
+    10,
+    0,
+    77.48
+   ],
+   "tail": [
+    10,
+    0,
+    74.48
+   ]
+  },
+  {
+   "name": "thigh_twist_02_l",
+   "parent": "thigh_l",
+   "head": [
+    10,
+    0,
+    62.959999999999994
+   ],
+   "tail": [
+    10,
+    0,
+    59.959999999999994
+   ]
+  },
+  {
+   "name": "calf_twist_01_l",
+   "parent": "calf_l",
+   "head": [
+    10,
+    0,
+    35.129999999999995
+   ],
+   "tail": [
+    10,
+    0,
+    32.129999999999995
+   ]
+  },
+  {
+   "name": "calf_twist_02_l",
+   "parent": "calf_l",
+   "head": [
+    10,
+    0,
+    22.259999999999998
+   ],
+   "tail": [
+    10,
+    0,
+    19.259999999999998
+   ]
+  },
+  {
+   "name": "clavicle_r",
+   "parent": "spine_05",
+   "head": [
+    -2,
+    0,
+    143
+   ],
+   "tail": [
+    -17,
+    0,
+    145
+   ]
+  },
+  {
+   "name": "upperarm_r",
+   "parent": "clavicle_r",
+   "head": [
+    -17,
+    0,
+    145
+   ],
+   "tail": [
+    -37,
+    0,
+    125
+   ]
+  },
+  {
+   "name": "lowerarm_r",
+   "parent": "upperarm_r",
+   "head": [
+    -37,
+    0,
+    125
+   ],
+   "tail": [
+    -54,
+    -2,
+    106
+   ]
+  },
+  {
+   "name": "hand_r",
+   "parent": "lowerarm_r",
+   "head": [
+    -54,
+    -2,
+    106
+   ],
+   "tail": [
+    -61,
+    -3,
+    98
+   ]
+  },
+  {
+   "name": "upperarm_twist_01_r",
+   "parent": "upperarm_r",
+   "head": [
+    -23.6,
+    0,
+    138.4
+   ],
+   "tail": [
+    -25.6,
+    0,
+    136.4
+   ]
+  },
+  {
+   "name": "upperarm_twist_02_r",
+   "parent": "upperarm_r",
+   "head": [
+    -30.2,
+    0,
+    131.8
+   ],
+   "tail": [
+    -32.2,
+    0,
+    129.8
+   ]
+  },
+  {
+   "name": "lowerarm_twist_01_r",
+   "parent": "lowerarm_r",
+   "head": [
+    -42.61,
+    0,
+    118.73
+   ],
+   "tail": [
+    -44.61,
+    0,
+    116.73
+   ]
+  },
+  {
+   "name": "lowerarm_twist_02_r",
+   "parent": "lowerarm_r",
+   "head": [
+    -48.22,
+    0,
+    112.46
+   ],
+   "tail": [
+    -50.22,
+    0,
+    110.46
+   ]
+  },
+  {
+   "name": "index_metacarpal_r",
+   "parent": "hand_r",
+   "head": [
+    -56,
+    -6,
+    104
+   ],
+   "tail": [
+    -61,
+    -6,
+    98
+   ]
+  },
+  {
+   "name": "index_01_r",
+   "parent": "index_metacarpal_r",
+   "head": [
+    -61,
+    -6,
+    98
+   ],
+   "tail": [
+    -63,
+    -6,
+    95
+   ]
+  },
+  {
+   "name": "index_02_r",
+   "parent": "index_01_r",
+   "head": [
+    -63,
+    -6,
+    95
+   ],
+   "tail": [
+    -65,
+    -6,
+    92
+   ]
+  },
+  {
+   "name": "index_03_r",
+   "parent": "index_02_r",
+   "head": [
+    -65,
+    -6,
+    92
+   ],
+   "tail": [
+    -67,
+    -6,
+    89
+   ]
+  },
+  {
+   "name": "middle_metacarpal_r",
+   "parent": "hand_r",
+   "head": [
+    -56,
+    -4,
+    104
+   ],
+   "tail": [
+    -61,
+    -4,
+    98
+   ]
+  },
+  {
+   "name": "middle_01_r",
+   "parent": "middle_metacarpal_r",
+   "head": [
+    -61,
+    -4,
+    98
+   ],
+   "tail": [
+    -63,
+    -4,
+    95
+   ]
+  },
+  {
+   "name": "middle_02_r",
+   "parent": "middle_01_r",
+   "head": [
+    -63,
+    -4,
+    95
+   ],
+   "tail": [
+    -65,
+    -4,
+    92
+   ]
+  },
+  {
+   "name": "middle_03_r",
+   "parent": "middle_02_r",
+   "head": [
+    -65,
+    -4,
+    92
+   ],
+   "tail": [
+    -67,
+    -4,
+    89
+   ]
+  },
+  {
+   "name": "ring_metacarpal_r",
+   "parent": "hand_r",
+   "head": [
+    -56,
+    -2,
+    104
+   ],
+   "tail": [
+    -61,
+    -2,
+    98
+   ]
+  },
+  {
+   "name": "ring_01_r",
+   "parent": "ring_metacarpal_r",
+   "head": [
+    -61,
+    -2,
+    98
+   ],
+   "tail": [
+    -63,
+    -2,
+    95
+   ]
+  },
+  {
+   "name": "ring_02_r",
+   "parent": "ring_01_r",
+   "head": [
+    -63,
+    -2,
+    95
+   ],
+   "tail": [
+    -65,
+    -2,
+    92
+   ]
+  },
+  {
+   "name": "ring_03_r",
+   "parent": "ring_02_r",
+   "head": [
+    -65,
+    -2,
+    92
+   ],
+   "tail": [
+    -67,
+    -2,
+    89
+   ]
+  },
+  {
+   "name": "pinky_metacarpal_r",
+   "parent": "hand_r",
+   "head": [
+    -56,
+    0,
+    104
+   ],
+   "tail": [
+    -61,
+    0,
+    98
+   ]
+  },
+  {
+   "name": "pinky_01_r",
+   "parent": "pinky_metacarpal_r",
+   "head": [
+    -61,
+    0,
+    98
+   ],
+   "tail": [
+    -63,
+    0,
+    95
+   ]
+  },
+  {
+   "name": "pinky_02_r",
+   "parent": "pinky_01_r",
+   "head": [
+    -63,
+    0,
+    95
+   ],
+   "tail": [
+    -65,
+    0,
+    92
+   ]
+  },
+  {
+   "name": "pinky_03_r",
+   "parent": "pinky_02_r",
+   "head": [
+    -65,
+    0,
+    92
+   ],
+   "tail": [
+    -67,
+    0,
+    89
+   ]
+  },
+  {
+   "name": "thumb_01_r",
+   "parent": "hand_r",
+   "head": [
+    -55,
+    -9,
+    103
+   ],
+   "tail": [
+    -56,
+    -10,
+    100
+   ]
+  },
+  {
+   "name": "thumb_02_r",
+   "parent": "thumb_01_r",
+   "head": [
+    -56,
+    -10,
+    100
+   ],
+   "tail": [
+    -57,
+    -11,
+    97
+   ]
+  },
+  {
+   "name": "thumb_03_r",
+   "parent": "thumb_02_r",
+   "head": [
+    -57,
+    -11,
+    97
+   ],
+   "tail": [
+    -58,
+    -12,
+    94
+   ]
+  },
+  {
+   "name": "thigh_r",
+   "parent": "pelvis",
+   "head": [
+    -10,
+    0,
+    92
+   ],
+   "tail": [
+    -10,
+    -1,
+    48
+   ]
+  },
+  {
+   "name": "calf_r",
+   "parent": "thigh_r",
+   "head": [
+    -10,
+    -1,
+    48
+   ],
+   "tail": [
+    -10,
+    1,
+    9
+   ]
+  },
+  {
+   "name": "foot_r",
+   "parent": "calf_r",
+   "head": [
+    -10,
+    1,
+    9
+   ],
+   "tail": [
+    -10,
+    -12,
+    3
+   ]
+  },
+  {
+   "name": "ball_r",
+   "parent": "foot_r",
+   "head": [
+    -10,
+    -12,
+    3
+   ],
+   "tail": [
+    -10,
+    -20,
+    3
+   ]
+  },
+  {
+   "name": "thigh_twist_01_r",
+   "parent": "thigh_r",
+   "head": [
+    -10,
+    0,
+    77.48
+   ],
+   "tail": [
+    -10,
+    0,
+    74.48
+   ]
+  },
+  {
+   "name": "thigh_twist_02_r",
+   "parent": "thigh_r",
+   "head": [
+    -10,
+    0,
+    62.959999999999994
+   ],
+   "tail": [
+    -10,
+    0,
+    59.959999999999994
+   ]
+  },
+  {
+   "name": "calf_twist_01_r",
+   "parent": "calf_r",
+   "head": [
+    -10,
+    0,
+    35.129999999999995
+   ],
+   "tail": [
+    -10,
+    0,
+    32.129999999999995
+   ]
+  },
+  {
+   "name": "calf_twist_02_r",
+   "parent": "calf_r",
+   "head": [
+    -10,
+    0,
+    22.259999999999998
+   ],
+   "tail": [
+    -10,
+    0,
+    19.259999999999998
+   ]
+  },
+  {
+   "name": "ik_foot_root",
+   "parent": "root",
+   "head": [
+    0,
+    0,
+    0
+   ],
+   "tail": [
+    0,
+    0,
+    5
+   ]
+  },
+  {
+   "name": "ik_hand_root",
+   "parent": "root",
+   "head": [
+    0,
+    0,
+    0
+   ],
+   "tail": [
+    0,
+    0,
+    5
+   ]
+  },
+  {
+   "name": "ik_hand_gun",
+   "parent": "ik_hand_root",
+   "head": [
+    -54,
+    -2,
+    106
+   ],
+   "tail": [
+    -54,
+    -2,
+    111
+   ]
+  },
+  {
+   "name": "ik_foot_l",
+   "parent": "ik_foot_root",
+   "head": [
+    10,
+    1,
+    9
+   ],
+   "tail": [
+    10,
+    1,
+    14
+   ]
+  },
+  {
+   "name": "ik_hand_l",
+   "parent": "ik_hand_gun",
+   "head": [
+    54,
+    -2,
+    106
+   ],
+   "tail": [
+    54,
+    -2,
+    111
+   ]
+  },
+  {
+   "name": "ik_foot_r",
+   "parent": "ik_foot_root",
+   "head": [
+    -10,
+    1,
+    9
+   ],
+   "tail": [
+    -10,
+    1,
+    14
+   ]
+  },
+  {
+   "name": "ik_hand_r",
+   "parent": "ik_hand_gun",
+   "head": [
+    -54,
+    -2,
+    106
+   ],
+   "tail": [
+    -54,
+    -2,
+    111
+   ]
+  }
+ ]
+}
