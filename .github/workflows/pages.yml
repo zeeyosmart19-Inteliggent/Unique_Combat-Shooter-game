@@ -1,0 +1,27 @@
+# Publishes the browser game (the Play/ folder) to GitHub Pages on every push to main that changes it.
+# One-time setup: repository Settings > Pages > Build and deployment > Source: "GitHub Actions".
+# The page is static, so there is no game server there: every mode plays against practice bots in the browser.
+name: pages
+on:
+  push:
+    branches: [main]
+    paths: ['Play/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+permissions: { contents: read, pages: write, id-token: write }
+concurrency: { group: pages, cancel-in-progress: false }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: { name: github-pages, url: "${{ steps.deployment.outputs.page_url }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Game checks (a broken build is never published)
+        run: node Tools/test_play.mjs
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: Play }
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -10,6 +10,14 @@ cd Play && python3 -m http.server 8765 --bind 127.0.0.1
 
 Open <http://127.0.0.1:8765/>.
 
+## Play on GitHub Pages
+
+Friends can play at <https://zeeyosmart19-inteliggent.github.io/Unique_Combat-Shooter-game/>. Every push to `main` that changes `Play/` runs `Tools/test_play.mjs` and, if it passes, publishes this folder (`.github/workflows/pages.yml`). One-time setup: repository Settings > Pages > Build and deployment > Source: **GitHub Actions**.
+
+- There is no game server on GitHub Pages, so online matches are off there: every mode plays against practice bots in the browser, and the menu says so.
+- Credits, skins and settings are saved in each player's own browser.
+- It needs a browser with WebGL 2 and a keyboard and mouse. The first match downloads the character models (about 40 MB), so it starts slower than on your own computer.
+
 ## Play online
 
 ```bash

@@ -217,5 +217,8 @@ const _netHud=hud;hud=function(VP){_netHud(VP);if(!S.net)return;$('alive').textC
  const h=S.units.filter(u=>!u.bot&&u!==S.p&&!u.dead&&!u.unsent&&Math.hypot(u.x-S.p.x,u.z-S.p.z)<60&&canSee(S.p,u)).map(u=>{const s=project([u.x,u.y+2.2,u.z],VP);return s?`<span style="left:${s[0]|0}px;top:${s[1]|0}px;color:#ffb36b">${esc(u.name)}</span>`:''}).join('');if($('marks').innerHTML!==h)$('marks').innerHTML=h};
 const _netLeave=leaveMatch;leaveMatch=function(){if(S&&S.net&&NET.live){netSend({t:'leave'});netEnd();return}_netLeave()};
 {const box=document.createElement('div');box.id='online';$('modes').after(box);
- box.innerHTML='<h3>ONLINE</h3><p>Start the game server to play online: <code>node Play/net/server.mjs</code></p>';
- fetch('ping').then(r=>r.ok?r.text():'').then(t=>{if(t==='unique-combat')renderNet()}).catch(()=>{})}
+ // on a static host such as GitHub Pages there is no game server: say so plainly instead of telling friends to run one
+ const hosted='<h3>ONLINE</h3><p>This page has no game server, so online matches are off here: every mode plays against practice bots, right in your browser. To play together, one of you runs <code>node Play/net/server.mjs</code> from the project and the others open that computer\'s address.</p>',
+  local=/^(localhost|127\.|\[::1\]|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname)||location.protocol==='file:';
+ box.innerHTML=local?'<h3>ONLINE</h3><p>Start the game server to play online: <code>node Play/net/server.mjs</code></p>':hosted;
+ if(!location.hostname.endsWith('.github.io'))fetch('ping').then(r=>r.ok?r.text():'').then(t=>{if(t==='unique-combat')renderNet()}).catch(()=>{})}

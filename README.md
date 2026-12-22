@@ -2,6 +2,9 @@
 Original battle royale (design target: up to 100 players, **not yet capacity-tested**) built for Unreal Engine 5, dedicated Linux servers and a custom backend. Requirements: [Docs/product/PRD.md](Docs/product/PRD.md).
 Status: game code written for most phases, **never compiled in Unreal**. See [Docs/STATUS.md](Docs/STATUS.md).
 
+## Play in your browser
+<https://zeeyosmart19-inteliggent.github.io/Unique_Combat-Shooter-game/> is the browser version ([Play/README.md](Play/README.md)), played against practice bots. It is published by `.github/workflows/pages.yml` on every push to `main` that changes `Play/`. Online matches need the game server, which GitHub Pages cannot run.
+
 ## Layout
 - `/Game` UE5 project (Phase 02)
 - `/Backend` services (Phase 15)
