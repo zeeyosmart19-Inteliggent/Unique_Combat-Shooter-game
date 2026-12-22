@@ -1,7 +1,7 @@
 // Online play tests: a real server, real WebSocket clients on this computer, and attempts to cheat.
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { createServer } from '../Play/net/server.mjs';
+import { createServer, siteList } from '../Play/net/server.mjs';
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
 async function until(fn, what, ms = 5000) { const t0 = Date.now(); for (;;) { const v = fn(); if (v) return v; if (Date.now() - t0 > ms) throw new Error('timed out waiting for ' + what); await wait(15); } }
@@ -32,6 +32,12 @@ try {
     const h = { connection: 'Upgrade', upgrade: 'websocket', 'sec-websocket-version': '13', 'sec-websocket-key': 'dGhlIHNhbXBsZSBub25jZQ==' };
     assert.equal((await request(port, '/ws', { ...h, origin: 'http://evil.example' })).status, 403);
     assert.equal((await request(port, '/ws', { ...h, origin: `http://127.0.0.1:${port}` })).status, 101);
+    assert.equal((await request(port, '/ws', { ...h, origin: 'https://uniquecombat.smartmathpro.app' })).status, 101, 'the game\'s own site (game/online.json) may connect');
+    assert.equal((await request(port, '/ws', { ...h, origin: 'https://uniquecombat.smartmathpro.app.evil.example' })).status, 403, 'a look-alike may not');
+  });
+  await t('any page may ask whether the server is up, but gets nothing else', async () => {
+    const r = await new Promise(res => http.get({ host: '127.0.0.1', port, path: '/ping', headers: { origin: 'https://uniquecombat.smartmathpro.app' } }, x => { let b = ''; x.on('data', d => b += d); x.on('end', () => res({ b, cors: x.headers['access-control-allow-origin'] })); }));
+    assert.equal(r.b, 'unique-combat'); assert.equal(r.cors, '*');
   });
 
   const a = client(port), b = client(port);
@@ -235,6 +241,14 @@ try {
   a.ws.close();
 } finally { await srv.close(); }
 
+await t('cloud setup: extra sites, a join code from outside the code, idle connections closed', async () => {
+  const s = await createServer({ port: 0, sites: siteList(['https://friends.example/']), code: 'ab12', joinWait: .3 }), s2 = await createServer({ port: 0, code: 'Fr1ends', joinWait: 5 }), h = { connection: 'Upgrade', upgrade: 'websocket', 'sec-websocket-version': '13', 'sec-websocket-key': 'dGhlIHNhbXBsZSBub25jZQ==' };
+  assert.equal((await request(s.port, '/ws', { ...h, origin: 'https://friends.example' })).status, 101, 'an extra site may connect');
+  const idle = client(s.port); await idle.open(); await wait(700); assert.notEqual(idle.ws.readyState, 1, 'a connection that never joins is closed');
+  const c = client(s.port); await c.open(); c.send({ t: 'join', name: 'Cy', code: 'ab12' }); await until(() => c.last('welcome'), 'welcome with the code'); await wait(500); assert.equal(c.ws.readyState, 1, 'a joined player stays');
+  c.ws.close(); await s.close();
+  const d = client(s2.port); await d.open(); d.send({ t: 'join', name: 'Di', code: 'Fr1ends!' }); await until(() => d.last('welcome'), 'a code typed with a symbol matches its cleaned form'); d.ws.close(); await s2.close();
+});
 const locked = await createServer({ port: 0, code: '4321' });
 try {
   await t('a join code is required when set', async () => {

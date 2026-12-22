@@ -4,10 +4,10 @@ import crypto from 'node:crypto';
 const MAX_IN = 4096;          // clients only send small input messages
 const MAX_BACKLOG = 4e6;      // drop a client that cannot keep up
 
-export function accept(req, socket, { message, closed }) {
+export function accept(req, socket, { message, closed, origins = new Set() }) {
   const key = req.headers['sec-websocket-key'], origin = req.headers.origin;
-  let sameSite = !origin;     // browsers always send Origin; refuse pages served from anywhere else
-  try { sameSite ||= new URL(origin).host === req.headers.host; } catch { /* bad origin stays refused */ }
+  let sameSite = !origin;     // browsers always send Origin; refuse pages served from anywhere else, except the sites in origins
+  try { sameSite ||= new URL(origin).host === req.headers.host || origins.has(new URL(origin).origin); } catch { /* bad origin stays refused */ }
   if (req.url !== '/ws' || !key || !sameSite) { socket.end('HTTP/1.1 403 Forbidden\r\n\r\n'); return null; }
   const hash = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
   socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${hash}\r\n\r\n`);

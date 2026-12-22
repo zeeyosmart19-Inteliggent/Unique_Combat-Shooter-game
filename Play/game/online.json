@@ -1,0 +1,5 @@
+{
+  "_doc": "Online play for pages that are not served by the game server itself (such as GitHub Pages). server: the game server's https address, or empty for none (the menu then says online matches are off). sites: the pages the server lets connect besides its own address. Both the page (net/client.js) and the server (net/server.mjs) read this file.",
+  "server": "",
+  "sites": ["https://uniquecombat.smartmathpro.app", "https://zeeyosmart19-inteliggent.github.io"]
+}

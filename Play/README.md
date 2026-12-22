@@ -14,7 +14,7 @@ Open <http://127.0.0.1:8765/>.
 
 Friends can play at <https://uniquecombat.smartmathpro.app/>. GitHub Pages publishes the repository's `main` branch as it is (Settings > Pages: Deploy from a branch, `main`, `/ (root)`; the domain is in `CNAME`). `index.html` at the top of the repository sends visitors to this folder, and `.nojekyll` makes GitHub serve every file unchanged. Each push to `main` goes live within a few minutes without running any tests first, so run `node Tools/test_play.mjs` before pushing.
 
-- There is no game server on GitHub Pages, so online matches are off there: every mode plays against practice bots in the browser, and the menu says so.
+- GitHub Pages cannot run the game server. Online matches there use the cloud server named in `game/online.json` (see *Friends over the internet* below); with none named, the menu says online matches are off and every mode plays against practice bots.
 - Credits, skins and settings are saved in each player's own browser.
 - It needs a browser with WebGL 2 and a keyboard and mouse. The first match downloads the character models (about 40 MB), so it starts slower than on your own computer.
 
@@ -29,6 +29,20 @@ Run that from the project folder and open <http://127.0.0.1:8770/> in two window
 The server runs the same rules as the game and decides movement, hits, damage, loot, building and (when it is on) the storm. Clients only send what they press and where they look. Your own walking, falling, gliding and driving are also predicted on your computer and then corrected towards the server, so they respond at once. Your shots flash, sound and use ammo at once too, but the server alone decides hits and damage. It judges a shot against where other players were on your screen, up to 0.4 s back.
 
 Picking up, opening crates, healing, building, getting in and out of vehicles, rockets and grenades also show at once. Each is sent to the server, which checks reach, cost and whether it is still possible, and answers yes or no; a no is undone on your screen.
+
+### Friends over the internet
+
+The same server runs on [Render](https://render.com)'s free plan, so friends can join from the GitHub Pages site wherever they are:
+
+1. On render.com, sign in with GitHub, choose **New > Blueprint** and pick this repository. `render.yaml` sets everything up (Node, `node Play/net/server.mjs --cloud`, health check `/ping`).
+2. Optionally fill in `UC_JOIN_CODE` with a code to share with friends (letters, digits, spaces, `_` and `-`, up to 16); it stays in Render, never in the repository. Leave it empty and anyone with the address can join.
+3. Put the service's address (such as `https://unique-combat.onrender.com`) in `"server"` in `game/online.json` and push.
+
+Then everyone opens the site, types a name (and the code) under ONLINE and presses Join; the first to join presses Start match. The server only lets in pages from its own address and the `sites` in `game/online.json` (add more with `UC_SITES`), at most 8 players and 64 open connections, and it closes connections that do not join within 15 seconds.
+
+- The free plan sleeps after 15 minutes with nobody connected. The page wakes it and says so; that takes up to about a minute.
+- Every push to `main` redeploys the server, so it keeps the same rules as the page. A match running during a deploy ends.
+- Measured on this Mac, a match with 8 players and 20 bots costs about 0.65 ms of work per tick and 325 MB of memory. The free plan has 512 MB and a fraction of a processor; check a full match there before relying on it.
 
 ## Bot difficulty
 

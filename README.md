@@ -3,7 +3,7 @@ Original battle royale (design target: up to 100 players, **not yet capacity-tes
 Status: game code written for most phases, **never compiled in Unreal**. See [Docs/STATUS.md](Docs/STATUS.md).
 
 ## Play in your browser
-<https://uniquecombat.smartmathpro.app/> is the browser version ([Play/README.md](Play/README.md)), played against practice bots. GitHub Pages publishes the `main` branch as it is, so every push goes live within a few minutes. Online matches need the game server, which GitHub Pages cannot run.
+<https://uniquecombat.smartmathpro.app/> is the browser version ([Play/README.md](Play/README.md)), against practice bots or, with friends, online through the game server on Render (`render.yaml`). GitHub Pages publishes the `main` branch as it is, so every push goes live within a few minutes.
 
 ## Layout
 - `/Game` UE5 project (Phase 02)

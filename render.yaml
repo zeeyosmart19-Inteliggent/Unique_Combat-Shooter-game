@@ -1,0 +1,18 @@
+# Render blueprint: runs the online game server (Play/net/server.mjs) on Render's free plan.
+# One-time setup: render.com > New > Blueprint > pick this repository > fill in UC_JOIN_CODE (optional) > Apply.
+# Then put the service's https address in Play/game/online.json ("server") so the GitHub Pages site connects to it.
+# The free plan sleeps after 15 minutes with nobody connected; the page wakes it, which takes up to about a minute.
+services:
+  - type: web
+    name: unique-combat
+    runtime: node
+    plan: free
+    buildCommand: node --version   # nothing to install: the server uses only Node's own modules
+    startCommand: node Play/net/server.mjs --cloud
+    healthCheckPath: /ping
+    autoDeploy: true               # every push to main redeploys, so the server keeps the same rules as the page
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: UC_JOIN_CODE          # optional: friends type it to join; leave empty for an open lobby (anyone with the address)
+        sync: false

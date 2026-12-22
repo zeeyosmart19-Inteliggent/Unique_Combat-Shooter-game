@@ -1,11 +1,12 @@
 'use strict';
 /* Online play. The server decides everything; this file sends what you press and draws what the server reports.
-   Loaded after modes.js. Does nothing until you join from the PLAY tab, and works only when the page comes from the game server. */
-const NET={ws:null,id:0,token:null,lobby:null,live:false,units:new Map(),loot:new Map(),pieces:new Map(),buf:[],time:0,sel:0,serverCrouch:null,sent:{},lastSend:0,killerId:0,note:'',ghosts:[]};
+   Loaded after modes.js. Does nothing until you join from the PLAY tab. It uses the server the page came from, or, on a page hosted
+   elsewhere (GitHub Pages), the server named in game/online.json, which it wakes first (a free cloud server sleeps when nobody plays). */
+const NET={base:'',ws:null,id:0,token:null,lobby:null,live:false,units:new Map(),loot:new Map(),pieces:new Map(),buf:[],time:0,sel:0,serverCrouch:null,sent:{},lastSend:0,killerId:0,note:'',ghosts:[]};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const netSend=m=>{if(NET.ws&&NET.ws.readyState===1)NET.ws.send(JSON.stringify(m))};
 function netJoin(name,code){if(NET.ws)return;if(!WORLD_READY){NET.note='The island is still being built. Try again in a moment.';renderNet();return}localStorage.setItem('uc_name',name);NET.note='Connecting…';
- const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');NET.ws=ws;
+ const ws=new WebSocket(NET.base?NET.base.replace(/^http/,'ws')+'ws':(location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');NET.ws=ws;
  ws.onopen=()=>netSend({t:'join',name,code,outfit:LK.outfit,mask:LK.mask||null,token:sessionStorage.getItem('uc_token')});
  ws.onmessage=e=>{const m=JSON.parse(e.data);
   if(m.t==='welcome'){NET.id=m.id;sessionStorage.setItem('uc_token',m.token);NET.note=''}
@@ -18,7 +19,7 @@ function netJoin(name,code){if(NET.ws)return;if(!WORLD_READY){NET.note='The isla
  renderNet()}
 function netLeave(){if(!NET.ws)return;netSend({t:'leave'});NET.ws.onclose=null;NET.ws.close();NET.ws=null;NET.lobby=null;NET.live=false;sessionStorage.removeItem('uc_token');renderNet()}
 function renderNet(){const el=$('online');if(!el)return;const L=NET.lobby;let h='<h3>ONLINE</h3>';
- if(!NET.ws)h+=`<input id="n-name" maxlength="16" placeholder="Your name" value="${esc(localStorage.getItem('uc_name')||'')}"><input id="n-code" maxlength="4" placeholder="Code (LAN only)" size="12"><button class="alt" id="n-join">Join</button>`;
+ if(!NET.ws)h+=`<input id="n-name" maxlength="16" placeholder="Your name" value="${esc(localStorage.getItem('uc_name')||'')}"><input id="n-code" maxlength="16" placeholder="Join code (if any)" size="14"><button class="alt" id="n-join">Join</button>`;
  else if(L){h+=`<div class="who">${L.players.map(p=>`<span>${esc(p.name)}${p.id===L.host?' ★':''}${p.playing?' · playing':''}</span>`).join('')}</div>`;
   h+=L.running?'<p>A match is in progress. You will be in the next one.</p>':L.host===L.you?`<label>Bots <input id="n-bots" type="number" min="0" max="39" value="${L.bots}"></label><button id="n-start">Start match</button>`:'<p>Waiting for ★ to start.</p>';
   h+='<button class="alt" id="n-leave">Leave</button>'}
@@ -217,8 +218,15 @@ const _netHud=hud;hud=function(VP){_netHud(VP);if(!S.net)return;$('alive').textC
  const h=S.units.filter(u=>!u.bot&&u!==S.p&&!u.dead&&!u.unsent&&Math.hypot(u.x-S.p.x,u.z-S.p.z)<60&&canSee(S.p,u)).map(u=>{const s=project([u.x,u.y+2.2,u.z],VP);return s?`<span style="left:${s[0]|0}px;top:${s[1]|0}px;color:#ffb36b">${esc(u.name)}</span>`:''}).join('');if($('marks').innerHTML!==h)$('marks').innerHTML=h};
 const _netLeave=leaveMatch;leaveMatch=function(){if(S&&S.net&&NET.live){netSend({t:'leave'});netEnd();return}_netLeave()};
 {const box=document.createElement('div');box.id='online';$('modes').after(box);
- // on a static host such as GitHub Pages there is no game server: say so plainly instead of telling friends to run one
- const hosted='<h3>ONLINE</h3><p>This page has no game server, so online matches are off here: every mode plays against practice bots, right in your browser. To play together, one of you runs <code>node Play/net/server.mjs</code> from the project and the others open that computer\'s address.</p>',
-  local=/^(localhost|127\.|\[::1\]|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname)||location.protocol==='file:';
- box.innerHTML=local?'<h3>ONLINE</h3><p>Start the game server to play online: <code>node Play/net/server.mjs</code></p>':hosted;
- if(!location.hostname.endsWith('.github.io'))fetch('ping').then(r=>r.ok?r.text():'').then(t=>{if(t==='unique-combat')renderNet()}).catch(()=>{})}
+ const say=t=>{if(!NET.ws)box.innerHTML='<h3>ONLINE</h3><p>'+t+'</p>'},
+  local=/^(localhost|127\.|\[::1\]|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname)||location.protocol==='file:',
+  ping=(base,ms)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);return fetch(base+'ping',{signal:c.signal,cache:'no-store'}).then(r=>r.ok?r.text():'').catch(()=>'').finally(()=>clearTimeout(t))};
+ say(local?'Start the game server to play online: <code>node Play/net/server.mjs</code>':'This page has no game server, so online matches are off here: every mode plays against practice bots, right in your browser.');
+ // first the server this page came from (your own computer, your network, or a cloud server that serves the game itself) ...
+ (location.hostname.endsWith('.github.io')?Promise.resolve(''):ping('',8000)).then(t=>{if(t==='unique-combat'){renderNet();return}
+  // ... then the one game/online.json names; an https page can only reach an https server
+  return fetch('game/online.json',{cache:'no-store'}).then(r=>r.ok?r.json():{}).catch(()=>({})).then(cfg=>{let s=String(cfg&&cfg.server||'').trim();if(!s)return;if(!s.endsWith('/'))s+='/';
+   if(!/^https:\/\//.test(s)&&!(location.protocol==='http:'&&/^http:\/\//.test(s)))return;
+   say('Waking up the online server… this can take up to a minute when nobody has played for a while.');
+   const knock=n=>ping(s,70000).then(t=>{if(t==='unique-combat'){NET.base=s;renderNet()}else if(n>0)knock(n-1);else say('The online server did not answer, so online matches are off for now; practice modes still work. Reload the page in a minute to try again.')});
+   knock(1)})})}

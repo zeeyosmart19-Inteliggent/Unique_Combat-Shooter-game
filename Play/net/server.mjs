@@ -1,6 +1,8 @@
 // UNIQUE COMBAT game server: serves the browser game and runs online matches. No packages to install.
 //   node Play/net/server.mjs              this computer only
 //   node Play/net/server.mjs --lan        other devices on your network too (prints a join code)
+//   node Play/net/server.mjs --cloud      on a cloud host (Render, see render.yaml): listens on $PORT, join code from $UC_JOIN_CODE if set
+//   --sites a,b                           more pages that may connect, besides game/online.json's sites and $UC_SITES
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -13,15 +15,21 @@ import { accept } from './ws.mjs';
 const PLAY = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.bin': 'application/octet-stream', '.json': 'application/json' };
 const clean = (s, max = 16) => String(s ?? '').replace(/[^A-Za-z0-9 _-]/g, '').trim().slice(0, max);
-export const MAX_PLAYERS = 8, GRACE_SECONDS = 30, BURST = 240;
+export const MAX_PLAYERS = 8, GRACE_SECONDS = 30, BURST = 240, MAX_SOCKETS = 64, JOIN_WAIT = 15;   // open connections at most; seconds a connection may wait before joining
+// pages that may connect besides the server's own address: game/online.json (shared with the page), plus extra ones
+export function siteList(extra = []) {
+  let cfg = []; try { cfg = JSON.parse(fs.readFileSync(path.join(PLAY, 'game/online.json'), 'utf8')).sites || []; } catch { /* no file: own address only */ }
+  const out = new Set(); for (const s of [...cfg, ...extra]) { try { out.add(new URL(String(s).trim()).origin); } catch { /* skip a bad entry */ } } return out;
+}
 
-export function createServer({ host = '127.0.0.1', port = 8770, code = '', hz = 30, grace = GRACE_SECONDS, log = () => {} } = {}) {
+export function createServer({ host = '127.0.0.1', port = 8770, code = '', hz = 30, grace = GRACE_SECONDS, sites = siteList(), joinWait = JOIN_WAIT, log = () => {} } = {}) {
   const sim = createSim();
   const players = new Map();                  // id -> {id, token, name, outfit, sock, inMatch, gone, count, bad}
   let nextId = 1, running = false, ticks = 0, bots = 20;
 
   const web = http.createServer((req, res) => {
-    if (req.url === '/ping') { res.writeHead(200, { 'content-type': 'text/plain' }).end('unique-combat'); return; }
+    // any page may ask whether the server is up (the game's own pages on another site do, to wake a sleeping cloud server)
+    if (req.url === '/ping') { res.writeHead(200, { 'content-type': 'text/plain', 'access-control-allow-origin': '*', 'cache-control': 'no-store' }).end('unique-combat'); return; }
     let file;
     try { file = path.normalize(path.join(PLAY, decodeURIComponent(new URL(req.url, 'http://x').pathname))); } catch { file = ''; }
     if (file === path.normalize(PLAY + path.sep)) file = path.join(PLAY, 'index.html');
@@ -35,7 +43,7 @@ export function createServer({ host = '127.0.0.1', port = 8770, code = '', hz = 
   const lobby = () => { for (const p of players.values()) send(p, { t: 'lobby', you: p.id, host: hostId(), running, bots, players: [...players.values()].filter(q => q.sock).map(q => ({ id: q.id, name: q.name, playing: q.inMatch })) }); };
 
   function join(sock, m) {
-    if (code && String(m.code ?? '') !== code) { sock.send(JSON.stringify({ t: 'refused', why: 'Wrong join code.' })); sock.close(); return null; }
+    if (code && clean(m.code) !== code) { /* both sides cleaned the same way, so a code typed with a symbol in it still matches */ sock.send(JSON.stringify({ t: 'refused', why: 'Wrong join code.' })); sock.close(); return null; }
     let p = m.token && [...players.values()].find(q => q.token === m.token && !q.sock);
     if (!p) {
       if ([...players.values()].filter(q => q.sock || q.inMatch).length >= MAX_PLAYERS) { sock.send(JSON.stringify({ t: 'refused', why: 'The game is full.' })); sock.close(); return null; }
@@ -88,9 +96,13 @@ export function createServer({ host = '127.0.0.1', port = 8770, code = '', hz = 
 
   const sockets = new Set();
   web.on('upgrade', (req, socket) => {
+    if (sockets.size >= MAX_SOCKETS) { socket.end('HTTP/1.1 503 Service Unavailable\r\n\r\n'); return; }
     sockets.add(socket); socket.once('close', () => sockets.delete(socket));
     let me = null;
+    const wait = setTimeout(() => { if (!me && sock) sock.close(); }, joinWait * 1000);   // a connection that never joins is closed
+    socket.once('close', () => clearTimeout(wait));
     const sock = accept(req, socket, {
+      origins: sites,
       message(text) {
         if (me && me.count >= BURST) { if (++me.bad > 600) sock.close(); return; }   // 360 messages a second, and a bad connection may deliver up to two seconds' worth at once
         if (me) me.count++;
@@ -121,10 +133,12 @@ export function createServer({ host = '127.0.0.1', port = 8770, code = '', hz = 
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const arg = n => { const i = process.argv.indexOf(n); return i < 0 ? null : process.argv[i + 1]; };
-  const lan = process.argv.includes('--lan'), port = Number(arg('--port')) || 8770;
-  const code = lan ? String(crypto.randomInt(1000, 10000)) : '';
-  const s = await createServer({ host: lan ? '0.0.0.0' : '127.0.0.1', port, code, log: m => console.log(m) });
-  console.log(`Play on this computer:  http://127.0.0.1:${s.port}/`);
+  const lan = process.argv.includes('--lan'), cloud = process.argv.includes('--cloud'), port = (cloud && Number(process.env.PORT)) || Number(arg('--port')) || 8770;
+  const code = cloud ? clean(process.env.UC_JOIN_CODE) : lan ? String(crypto.randomInt(1000, 10000)) : '';
+  const sites = siteList([...(arg('--sites') || '').split(','), ...(process.env.UC_SITES || '').split(',')].filter(Boolean));
+  const s = await createServer({ host: lan || cloud ? '0.0.0.0' : '127.0.0.1', port, code, sites, log: m => console.log(m) });
+  if (cloud) console.log(`Online server on port ${s.port}. Pages that may connect: its own address, ${[...sites].join(', ') || 'no others'}. Join code: ${code ? 'set' : 'none (anyone with the address can join)'}.`);
+  else console.log(`Play on this computer:  http://127.0.0.1:${s.port}/`);
   if (lan) {
     for (const n of Object.values(os.networkInterfaces()).flat()) if (n.family === 'IPv4' && !n.internal) console.log(`Other devices:          http://${n.address}:${s.port}/`);
     console.log(`Join code: ${code}`);
