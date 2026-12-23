@@ -74,6 +74,7 @@ const DO={
  // take down your own piece: only the builder may, from close by; half the wood comes back
  remove(u,m){const b=S.pieces.find(b=>b.nid===m.i);if(!b||Math.hypot((b.x0+b.x1)/2-u.x,(b.z0+b.z1)/2-u.z)>BUILD.reach+2)return false;return demolish(u,b)},
  enter(u,m){const v=at(S.vehicles,m.i);if(!v||v.dead||u.veh||Math.abs(v.y-u.y)>REACH.height||Math.hypot(v.x-u.x,v.z-u.z)>v.T.L/2+REACH.veh+Math.min(4,Math.hypot(v.vx,v.vz)*.3))return false;u.ctl.build=0;return enterVeh(u,v)},
+ emote(u,m){const e=at(EMOTES,m.e);if(!e||S.t-(u.emoLast??-9)<EMOTE.every)return false;u.emoLast=S.t;return emote(u,e.id)},
  exit(u){if(!u.veh)return false;exitVeh(u);return true},
  // open or shut a door within reach on the same floor
  door(u,m){const d=at(DOORS,m.i);if(!d||u.veh||typeof m.o!=='boolean'||Math.hypot(d.cx-u.x,d.cz-u.z)>DOOR.reach+REACH.door||Math.abs(d.y0-u.y)>2)return false;setDoor(d,m.o);return true}};
@@ -122,7 +123,7 @@ function changes(){const s=S,c={loot:[],lootGone:[],pieces:[],piecesGone:[],tree
 function selfState(u){const c=u.chan;return{hp:Math.ceil(u.hp),sh:Math.round(u.sh),slots:u.slots.map(w=>w&&{n:w.n,r:w.r,ammo:w.ammo}),cur:u.cur,mats:u.mats,med:u.med,cell:u.cell,rl:r2(Math.max(0,u.rl)),chan:c&&{k:c.k,t:r2(c.t),dur:c.dur,n:c.n||0,food:c.food},sel:u.input.sel||0,
  kills:u.kills,dmg:Math.round(u.dmg),state:u.state,dead:u.dead,place:u.place||0,veh:u.veh?S.vehicles.indexOf(u.veh):-1,seat:u.seat||0,crouch:u.crouch,air:!!u.air,build:u.ctl.build,v:[r2(u.vx),r2(u.vy),r2(u.vz)],ack:u.input.seq?[u.input.seq,r3(S.t-u.input.seqAt)]:null}}
 function unitRow(u){const w=u.slots[u.cur]||{n:'pickaxe',r:0};const flags=(u.crouch?1:0)|(u.air?2:0)|(u.dead?4:0)|(u.ads?8:0)|(u.dive?16:0);
- return[u.id,r2(u.x),r2(u.y),r2(u.z),r3(u.yaw),r3(u.pitch),flags,u.state,w.n,w.r||0,u.veh?S.vehicles.indexOf(u.veh):-1,u.seat||0]}
+ return[u.id,r2(u.x),r2(u.y),r2(u.z),r3(u.yaw),r3(u.pitch),flags,u.state,w.n,w.r||0,u.veh?S.vehicles.indexOf(u.veh):-1,u.seat||0,emoteCode(u)]}
 function snapshot(){const s=S,R=s.ring,sh=s.ship,ch=changes(),events=EV;EV=[];
  const base={t:'s',time:r3(s.t),ring:[r2(R.x),r2(R.z),r2(R.r),R.i,R.shrink?1:0,r2(R.next),r2(R.ts||0),r2(R.tx),r2(R.tz),r2(R.tr)],ship:sh?[r2(sh.x),sh.y,r2(sh.z),r3(sh.dx),r3(sh.dz)]:null,
   alive:s.units.filter(u=>!u.dead).length,drops:(s.drops||[]).map(d=>[r2(d.x),r2(d.y),r2(d.z),d.landed?1:0,d.open?1:0]),rockets:s.rockets.map(k=>[r2(k.p[0]),r2(k.p[1]),r2(k.p[2]),r2(k.v[0]),r2(k.v[1]),r2(k.v[2]),k.grenade?1:0,k.rid||0,k.owner?k.owner.id:0,r3(k.t)]),...ch};

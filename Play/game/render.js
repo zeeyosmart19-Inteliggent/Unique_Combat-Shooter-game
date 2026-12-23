@@ -83,7 +83,7 @@ function grassInit(){const N=GRASS.n,d=new Float32Array(N*9*8),f=new Float32Arra
   for(let k=0;k<5;k++){const g=a0+k*1.2566;pt(g,2);pt(g-.5,3);pt(g+.5,3)}for(const g of[0,1.57,3.14,0,3.14,4.71])pt(g,4.6);for(const g of[0,2.09,4.19]){c.set([x,z,a0+g,3.3,...r],q);q+=8}}
  GRASS.w=up(a);GRASS.wf=up(c)}
 // the six people nearest to the camera press the grass down where they stand
-function grassFeet(){const F=GRASS.feet.fill(0),e=CAM.eye,L=[];if(S)for(const u of S.units){if(u.state==='ship'||u.veh||u.dead&&S.t-u.deathT>RAG.time)continue;const d=Math.hypot(u.x-e[0],u.z-e[2]);if(d<34)L.push([d,u])}L.sort((a,b)=>a[0]-b[0]);for(let i=0;i<Math.min(6,L.length);i++){const u=L[i][1];F.set([u.x,u.y,u.z,u.dead||u.down?1.05:.55],i*4)}return F}
+function grassFeet(){const F=GRASS.feet.fill(0),e=CAM.eye,L=[];if(inLobby()){if(LOBBY.u)L.push([0,LOBBY.u])}else if(S)for(const u of S.units){if(u.state==='ship'||u.veh||u.dead&&S.t-u.deathT>RAG.time)continue;const d=Math.hypot(u.x-e[0],u.z-e[2]);if(d<34)L.push([d,u])}L.sort((a,b)=>a[0]-b[0]);for(let i=0;i<Math.min(6,L.length);i++){const u=L[i][1];F.set([u.x,u.y,u.z,u.dead||u.down?1.05:.55],i*4)}return F}
 function drawGrass(VP){const T=GRASS.tile,F=GRASS.far*(Q.hi?1:.6),e=CAM.eye,i0=Math.floor((e[0]-F)/T),i1=Math.floor((e[0]+F)/T),j0=Math.floor((e[2]-F)/T),j1=Math.floor((e[2]+F)/T),L=[];
  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const x=(i+.5)*T,z=(j+.5)*T,d=Math.hypot(x-e[0],z-e[2]);if(d>F+T*.7||Math.abs(x)>HALF-T*2||Math.abs(z)>HALF-T*2)continue;const gx=Math.round((x+HALF)/CR),gz=Math.round((z+HALF)/CR);let any=0;for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++)any|=GRS[(gz+b)*CN+gx+a];if(!any)continue;const y=ground(x,z);if(!frustumOK(VP,x-T/2,y-4,z-T/2,x+T/2,y+5,z+T/2))continue;L.push([d,i,j])}
  if(!L.length)return;L.sort((a,b)=>a[0]-b[0]);use(PG);setU(PG,'uMax',F);if(PG.U.uFoot)gl.uniform4fv(PG.U.uFoot.l,grassFeet());gl.disable(gl.CULL_FACE);let cur=null;
@@ -111,7 +111,7 @@ function shadowOK(VP,x0,y0,z0,x1,y1,z1){let a=1e9,b=-1e9,c=1e9,d=-1e9;for(let i=
 const fxData=new Float32Array(7*6*400),ptData=new Float32Array(8*2000);
 function frustumOK(VP,x0,y0,z0,x1,y1,z1){let o=[0,0,0,0,0,0];for(let i=0;i<8;i++){const x=i&1?x1:x0,y=i&2?y1:y0,z=i&4?z1:z0,cx=VP[0]*x+VP[4]*y+VP[8]*z+VP[12],cy=VP[1]*x+VP[5]*y+VP[9]*z+VP[13],cz=VP[2]*x+VP[6]*y+VP[10]*z+VP[14],w=VP[3]*x+VP[7]*y+VP[11]*z+VP[15];
  if(cx<-w)o[0]++;if(cx>w)o[1]++;if(cy<-w)o[2]++;if(cy>w)o[3]++;if(cz<-w)o[4]++;if(cz>w)o[5]++}return o.every(v=>v<8)}
-function drawDynamic(P,shadow,ctr,SR,t){if(typeof drawParked==='function')drawParked(P,shadow,ctr,SR,CAM.eye);drawDoors(P,shadow,ctr,SR,CAM.eye);if(!S)return;const p=S.p,e=CAM.eye;
+function drawDynamic(P,shadow,ctr,SR,t){if(typeof drawParked==='function')drawParked(P,shadow,ctr,SR,CAM.eye);drawDoors(P,shadow,ctr,SR,CAM.eye);if(inLobby()){const u=LOBBY.u;if(u&&u.look&&(!u.look.model||modelReady(u.look)))drawUnit(P,u,LOBBY.t,shadow?2:0);return}if(!S)return;const p=S.p,e=CAM.eye;
  for(const u of S.units){if(u.state==='ship')continue;if(u.dead&&S.t-u.deathT>RAG.time)continue;const d=Math.hypot(u.x-e[0],u.z-e[2]);if(shadow?Math.hypot(u.x-ctr[0],u.z-ctr[2])>SR:d>380||(u.x-e[0])*CAM.fwd[0]+(u.y+1-e[1])*CAM.fwd[1]+(u.z-e[2])*CAM.fwd[2]<-3)continue;
   if(u===p&&!p.dead&&p.ads&&curGun(p)&&GUN[curGun(p).n].scope&&!p.air)continue;drawUnit(P,u,S.t,shadow?2:u===p||d<14?0:d<45?1:2)}
  for(const b of S.pieces){if(shadow&&Math.hypot(b.x0-ctr[0],b.z0-ctr[2])>SR+5)continue;const age=S.t-b.born,sc=clamp(age/.35,.05,1);
@@ -134,19 +134,19 @@ function pace(dt){if(!POST.on||document.hidden||dt>.5)return;PACE.acc+=dt;if(++P
 function render(t,dt){hiBudget=1;if(S&&typeof waterTick==='function')waterTick(Math.min(dt||.016,.1));if(S&&typeof buildFxTick==='function')buildFxTick(Math.min(dt||.016,.1));if(typeof dressQueue==='function')dressQueue();const OW=Math.max(1,Math.floor(cv.clientWidth*Q.scale)),OH=Math.max(1,Math.floor(cv.clientHeight*Q.scale)),rs=POST.on?Math.round(Q.res*20)/20:1,W=Math.max(1,Math.round(OW*rs)),H=Math.max(1,Math.round(OH*rs));if(cv.width!==OW||cv.height!==OH){cv.width=OW;cv.height=OH}if(POST.on)postSize(W,H);
  let nb=0;for(const c of chunks.values())if(c.dirty&&nb<2){buildChunk(c);nb++}
  const right=V3.norm(V3.cross(CAM.fwd,[0,1,0])),up=V3.cross(right,CAM.fwd),proj=M4.persp(CAM.fov,W/H,NEAR,FARZ),VP=M4.mul(proj,M4.look(CAM.eye,V3.add(CAM.eye,CAM.fwd))),R=S?S.ring:{x:0,z:0,r:1e5},stormV=[R.x,R.z,R.r];
- const playing=S&&!$('hud').hidden,low=playing&&S.p.state!=='ship',p=low?[S.p.x,S.p.y+1,S.p.z]:CAM.eye,fl=V3.norm([CAM.fwd[0],0,CAM.fwd[2]]);
+ const playing=S&&!$('hud').hidden,lob=!playing&&inLobby()&&LOBBY.u,low=lob||playing&&S.p.state!=='ship',who=lob||playing&&S.p,p=low?[who.x,who.y+1,who.z]:CAM.eye,fl=V3.norm([CAM.fwd[0],0,CAM.fwd[2]]);
  const shadowOn=!playing||S.p.state!=='ship';
  if(shadowOn){const rad=low?[Q.hi?12:16,46,180]:[70,170,420],off=low?[5,28,110]:[150,220,380];drawShadows(off.map(o=>V3.add(p,V3.mul(fl,o))),rad,t)}
  skyStep(t);gl.bindFramebuffer(gl.FRAMEBUFFER,POST.on?POST.fb:null);gl.viewport(0,0,W,H);gl.clearColor(0,0,0,1);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  const outside=playing&&Math.hypot(S.p.x-R.x,S.p.z-R.z)>R.r?1:0,exp=LIGHT.exp,flash=S&&S.boom?[S.boom.p[0],S.boom.p[1],S.boom.p[2],S.boom.t*160]:S&&S.flash?[S.flash.p[0],S.flash.p[1],S.flash.p[2],2.5]:[0,0,0,0];
  const cs=new Float32Array(48);CSM.m.forEach((m,i)=>cs.set(m,i*16));const ct=CSM.r.map(r=>2*r/SHR);
- const lp=lampPick();for(const P of LIT){if(P===PSG)continue;use(P);setU(P,'uNight',LIGHT.lamp||0);if(P.U.uLamp)gl.uniform4fv(P.U.uLamp.l,lp);setU(P,'uSun',SUN);setU(P,'uSunC',SUNC);setU(P,'uEye',CAM.eye);setU(P,'uT',t);setU(P,'uFog',(playing?.00105:.0007)*LIGHT.fog);setU(P,'uExp',exp);setU(P,'uHDR',POST.on?1:0);setU(P,'uVP',VP);setU(P,'uStorm',stormV);setU(P,'uFlash',flash);setU(P,'uWind',1);if(P.U.uCS)gl.uniformMatrix4fv(P.U.uCS.l,false,cs);setU(P,'uCT',ct);setU(P,'uShOn',shadowOn?1:0)}
+ const lp=lampPick();for(const P of LIT){if(P===PSG)continue;use(P);setU(P,'uNight',LIGHT.lamp||0);if(P.U.uLamp)gl.uniform4fv(P.U.uLamp.l,lp);setU(P,'uSun',SUN);setU(P,'uSunC',SUNC);setU(P,'uEye',CAM.eye);setU(P,'uT',t);setU(P,'uFog',(playing||lob?.00105:.0007)*LIGHT.fog);setU(P,'uExp',exp);setU(P,'uHDR',POST.on?1:0);setU(P,'uVP',VP);setU(P,'uStorm',stormV);setU(P,'uFlash',flash);setU(P,'uWind',1);if(P.U.uCS)gl.uniformMatrix4fv(P.U.uCS.l,false,cs);setU(P,'uCT',ct);setU(P,'uShOn',shadowOn?1:0)}
  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.enable(gl.CULL_FACE);
  // solid world, nearest chunks first
  use(PM);setU(PM,'uAlpha',1);drawDynamic(PM,false,p,0,t);const vis=[];for(const c of chunks.values()){if(!c.mesh)continue;const dx=c.cx-CAM.eye[0],dz=c.cz-CAM.eye[2],d=dx*dx+dz*dz;if(d>2300*2300||!frustumOK(VP,c.cx-CH/2,c.ymin,c.cz-CH/2,c.cx+CH/2,c.ymax+30,c.cz+CH/2))continue;c._d=d;vis.push(c)}vis.sort((a,b)=>a._d-b._d);const mpp=LOD.px*2*Math.tan(CAM.fov/2)/H; // metres per metre of distance that make LOD.px pixels
  for(const c of vis)drawMesh(PM,c.mesh,ID4,null,partN(c.mesh,mpp*tileDist(CAM.eye,c)));
  if(PM.U.uIn){setU(PM,'uIn',1);for(const c of vis)for(const r of c.rooms){const d=boxDist(CAM.eye,r.b),b=r.b;if(d<LOD.room&&frustumOK(VP,b[0],b[1],b[2],b[3],b[4],b[5]))drawMesh(PM,r.mesh,ID4,null,partN(r.mesh,mpp*d*(d>0?2.5:1)))}setU(PM,'uIn',0)}
- if(Q.grass&&playing)drawGrass(VP);
+ if(Q.grass&&(playing||lob))drawGrass(VP);
  use(PL);const a2c=POST.on&&POST.ms>1;setU(PL,'uA2C',a2c?1:0);if(a2c)gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);gl.disable(gl.CULL_FACE);for(const c of vis)drawMesh(PL,c.leaf,ID4);gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
  // sky fills whatever is left
  const ty=Math.tan(CAM.fov/2);use(PSKY);gl.depthMask(false);setU(PSKY,'uF',CAM.fwd);setU(PSKY,'uR',V3.mul(right,ty*W/H));setU(PSKY,'uU',V3.mul(up,ty));setU(PSKY,'uStormIn',outside);setU(PSKY,'uAge',SKYM.age);fullTri(PSKY);gl.depthMask(true);

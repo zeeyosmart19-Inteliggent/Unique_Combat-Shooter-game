@@ -84,9 +84,10 @@ function drawMap(cvs,p,span){const c=cvs.getContext('2d'),W=cvs.width,R=S.ring;l
 // ---------- camera
 // Behind the player: how far back and to the side, on foot, aiming, and in the air. Far enough back to see the feet.
 // Moving straight back keeps the crosshair on the same line, so aiming (and the server's own sum, net/host.js serverEye) is not affected.
-const CAMVIEW={back:4,side:.72,aimBack:1.5,aimSide:.55,air:7.5,ease:11,ruleBack:3.2,clear:6};
+const CAMVIEW={back:4,side:.72,emoBack:3.9,aimBack:1.5,aimSide:.55,air:7.5,ease:11,ruleBack:3.2,clear:6};
 function updateCam(dt,t){let eye,fwd,fov=1.02;
- if(!S||S.over&&$('hud').hidden){const a=t*.025;eye=[Math.cos(a)*540,175,Math.sin(a)*540];fwd=V3.norm(V3.sub([Math.cos(a+.6)*80,10,Math.sin(a+.6)*80],eye))}
+ if(inLobby())({eye,fwd,fov}=lobbyCam(t));
+ else if(!S||S.over&&$('hud').hidden){const a=t*.025;eye=[Math.cos(a)*540,175,Math.sin(a)*540];fwd=V3.norm(V3.sub([Math.cos(a+.6)*80,10,Math.sin(a+.6)*80],eye))}
  else{const p=S.p;
   if(p.dead){const k=S.spect&&!S.spect.dead?S.spect:S.killer&&!S.killer.dead?S.killer:p,a=S.t*.35,c=[k.x,k.y+1.4,k.z];eye=[c[0]+Math.cos(a)*6,c[1]+2.5,c[2]+Math.sin(a)*6];fwd=V3.norm(V3.sub(c,eye))}
   else if(p.state==='ship'&&S.ship){const sh=S.ship;fwd=camFwd(p);eye=V3.sub([sh.x,sh.y-4,sh.z],V3.mul(fwd,75));eye[1]+=8}
@@ -95,7 +96,7 @@ function updateCam(dt,t){let eye,fwd,fov=1.02;
   else{fwd=camFwd(p);const scoped=p.ads&&curGun(p)&&GUN[curGun(p).n].scope&&!p.air,pv=[p.x,p.y+(p.state!=='ground'?1.3:p.crouch&&!p.air?1.2:1.62),p.z],r=[-Math.cos(p.yaw),0,Math.sin(p.yaw)];
    if(scoped){eye=V3.add(pv,V3.mul(fwd,.35));fov=GUN[curGun(p).n].scope}
    else{const V=CAMVIEW,gr=p.state==='ground',k=1-Math.exp(-dt*V.ease),jump=CAM.back===undefined||!CAM.at||Math.hypot(CAM.at[0]-p.x,CAM.at[1]-p.y,CAM.at[2]-p.z)>12;CAM.at=[p.x,p.y,p.z]; // glide between running, aiming and gliding
-    const db=gr?(p.ads?V.aimBack:V.back):V.air,ds=gr?(p.ads?V.aimSide:V.side):0;CAM.back=jump?db:CAM.back+(db-CAM.back)*k;CAM.side=jump?ds:CAM.side+(ds-CAM.side)*k;S.camBack=Math.max(0,CAM.back-V.ruleBack);
+    const db=p.emo?V.emoBack:gr?(p.ads?V.aimBack:V.back):V.air,ds=p.emo?0:gr?(p.ads?V.aimSide:V.side):0;CAM.back=jump?db:CAM.back+(db-CAM.back)*k;CAM.side=jump?ds:CAM.side+(ds-CAM.side)*k;S.camBack=Math.max(0,CAM.back-V.ruleBack);
     const want=V3.add(V3.add(pv,V3.mul(r,CAM.side)),V3.add(V3.mul(fwd,-CAM.back),[0,.22,0])),d=V3.sub(want,pv),l=V3.len(d),dn=V3.mul(d,1/l);
     const free=Math.min(castSolids(pv,dn,l).t,castTerrain(pv,dn,l),l)/l;CAM.free=jump||free<CAM.free?free:CAM.free+(free-CAM.free)*(1-Math.exp(-dt*V.clear)); // a wall behind stops it at once; it eases back out afterwards
     eye=V3.add(pv,V3.mul(dn,Math.max(.15,l*CAM.free-.2)));eye[1]=Math.max(eye[1],ground(eye[0],eye[2])+.25);fov=p.ads?SET.fov*.78:p.state==='fall'?SET.fov+.13:SET.fov}}}

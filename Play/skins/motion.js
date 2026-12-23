@@ -50,7 +50,8 @@ function moveReset(u,A,rg,t,yaw,gun){const c=Math.cos(yaw),s=Math.sin(yaw);Objec
   cy:A.cy??Math.random(),ex:A.ex||0,bp:A.bp??Math.random()*6,gy:0,gp:0,gt:[0,0],gw:0,hpL:undefined,vy:0,sl:0,dn:0,sm:0});A.sp=Math.hypot(A.wx,A.wz);
  for(const k of['lp','lr','hs','hf','hs2','rs'])A[k]=A[k+'v']=0;
  A.F=[1,-1].map(sd=>{const q=stanceOf(sd,A.cr,gun,rg),x=u.x+q[0]*c+q[1]*s,z=u.z-q[0]*s+q[1]*c;return{s:sd,x,z,y:footAt(x,z,u.y),yaw:yaw+q[2],sw:0,p:0,v0:0,n:0,sx:0,sy:0,sz:0,syaw:0,sth:0,gy:u.y,th:0,wait:0,rx:q[0],rz:q[1],ay:0}})}
-function moveStep(u,A,rg,t){const sat=!!u.veh,st=u.state,onG=st==='ground'&&!u.air&&!sat,yaw=sat?u.veh.yaw:u.yaw,w=u.slots&&u.slots[u.cur],g=w&&GUN[w.n],gun=!!g&&!u.down;
+function moveStep(u,A,rg,t){const sat=!!u.veh,st=u.state,onG=st==='ground'&&!u.air&&!sat;A.fd=u.emo&&!sat?angWrap(u.emo.yaw-u.yaw):(A.fd||0)*Math.exp(-clamp(t-(A.tt??t),0,.1)*8);if(Math.abs(A.fd)<.002)A.fd=0; // an emote: the body stays put while the camera goes round; afterwards it turns back
+ const yaw=sat?u.veh.yaw:u.yaw+A.fd,w=u.slots&&u.slots[u.cur],g=w&&GUN[w.n],gun=!!g&&!u.down&&!u.emo;
  if(A.tt===undefined||t<A.tt||t-A.tt>1.2||!A.F||(A.px-u.x)**2+(A.pz-u.z)**2>25)moveReset(u,A,rg,t,yaw,gun);
  A.px=u.x;A.pz=u.z;const dt=A.dt=Math.max(0,Math.min(.1,t-A.tt));if(!(dt>0))return;A.tt=t;const E=(k,v,r)=>A[k]+=(v-A[k])*(1-Math.exp(-dt*r)),c=Math.cos(yaw),s=Math.sin(yaw),vx=u.mvx||u.vx||0,vz=u.mvz||u.vz||0,ox=A.wx,oz=A.wz;
  // speed, acceleration and turning, smoothed
@@ -141,10 +142,10 @@ function legFree(u,A,s,t,o){const{st,fx,dv,fl,sat}=o;if(sat)return[1.42,1.5,.12]
 function motionPose(u,A,rg,t,o,MDL){const B=A.B||(A.B={BM:new Float32Array(NBONE*16),foot:[null,null],hand:[null,null],grip:[true,true]}),BM=B.BM;
  if(u.dead){if(!A.rag&&(!B.C||t-(A.tt??-9)>.3)){u.dead=false;motionPose(u,A,rg,t,o,MDL);u.dead=true} // not seen lately: work out how they stood, then let them fall (skins/ragdoll.js)
   ragPose(u,A,rg,t,B,MDL);return}
- A.rag=null;moveStep(u,A,rg,t);
- const st=u.state,sat=!!u.veh,yaw=sat?u.veh.yaw:u.yaw,w=u.slots&&u.slots[u.cur],wn=w?w.n:'pickaxe',g=GUN[wn],chan=st==='ground'&&u.chan&&!sat,onG=st==='ground'&&!u.air&&!sat,K=rg.skel;
- const gun=!!g&&!sat&&!chan&&!u.down&&(st==='ground'||st==='air'),inAir=!onG&&!sat&&st!=='fall'&&st!=='glide',go=onG?smooth(.2,1.5,A.sp):0,G=A.G&&A.mode==='go'?A.G:moveAt(0),runK=smooth(3.5,7.5,A.sp)*(onG?1:0),cr=A.cr,sl=A.sl,dn=A.dn,sm=A.sm,ad=A.ad,mvx=A.mv[0],mvz=A.mv[1],id=(u.id||0)+(A.ph||0)*.01;
- const PK=!g&&A.swing>0&&!sat&&!chan?kfv(1-A.swing,ANIM_PICK):null,br=Math.sin(A.bp),bk=1+A.ex*1.6,cy=A.cy,wave=(k,o)=>Math.cos(TURN*(k*cy-o)),aim=sat?0:clamp(u.pitch,-1.1,1.1);
+ A.rag=null;moveStep(u,A,rg,t);const EM=typeof emotePose==='function'?emotePose(u,A,rg,t):null,ew=EM?EM.w:0,em=!!EM&&(!!u.emo||ew>.5),mx=(a,b)=>a+(b-a)*ew; // em: hands are free, no weapon
+ const st=u.state,sat=!!u.veh,yaw=sat?u.veh.yaw:u.yaw+(A.fd||0)+(EM?angWrap(EM.spin)*ew:0),w=u.slots&&u.slots[u.cur],wn=w?w.n:'pickaxe',g=GUN[wn],chan=st==='ground'&&u.chan&&!sat,onG=st==='ground'&&!u.air&&!sat,K=rg.skel;
+ const gun=!!g&&!em&&!sat&&!chan&&!u.down&&(st==='ground'||st==='air'),inAir=!onG&&!sat&&st!=='fall'&&st!=='glide',go=onG?smooth(.2,1.5,A.sp):0,G=A.G&&A.mode==='go'?A.G:moveAt(0),runK=smooth(3.5,7.5,A.sp)*(onG?1:0),cr=A.cr,sl=A.sl,dn=A.dn,sm=A.sm,ad=A.ad,mvx=A.mv[0],mvz=A.mv[1],id=(u.id||0)+(A.ph||0)*.01;
+ const PK=!g&&!em&&A.swing>0&&!sat&&!chan?kfv(1-A.swing,ANIM_PICK):null,br=Math.sin(A.bp),bk=1+A.ex*1.6,cy=A.cy,wave=(k,o)=>Math.cos(TURN*(k*cy-o)),aim=sat?0:clamp(u.pitch,-1.1,1.1);
  // falling out of the ship, diving, gliding
  let rx=0,rz=0,fx=1,dv=0,fl=0;if(st==='fall'){fx=u.exitT!=null?clamp((t-u.exitT)/FALLA.exit,0,1):1;const dt=A.dt;A.dv=(A.dv||0)+((u.dive?1:0)-(A.dv||0))*Math.min(1,dt*FALLA.ease);dv=A.dv;
   const c=Math.cos(yaw),s=Math.sin(yaw),lv=(u.vx||0)*c-(u.vz||0)*s;A.fb=(A.fb||0)+(clamp(-lv*FALLA.bank,-FALLA.bankMax,FALLA.bankMax)*fx-(A.fb||0))*Math.min(1,dt*2.5);fl=FALLA.flutter*(1+dv*1.5);const e=1-Math.pow(1-fx,3),ob=fx<1?Math.sin(fx*Math.PI)*.25:0; // out of the bay: upright, rolling forward into the arch with a little overshoot
@@ -161,16 +162,16 @@ function motionPose(u,A,rg,t,o,MDL){const B=A.B||(A.B={BM:new Float32Array(NBONE
  // never higher than the planted legs can reach
  if(PK)hipY-=PK[7];let hipT=hipY+bounce,over=0;if(onG&&sl<.5&&dn<.5&&sm<.5)for(const f of A.F){if(f.sw)continue;const free=A.mode==='go'?smooth(.6,1,f.p):0,behind=(f.rx*A.wx+f.rz*A.wz)<0!==A.back,rel=footRoll(K.foot[f.s>0?0:1],rg.an,footPitch(A,f,G,cr)+(A.mode==='go'?(behind?.4:-.25):0)),ly=f.y+rg.an+rel[1]-y0,lx=f.rx*cw-f.rz*sw-f.s*rg.hx*hc-swx,lz=f.rx*sw+f.rz*cw+f.s*rg.hx*hs+rel[0];
   over=Math.max(over,(hipT-(rg.hip-rg.hy)-ly-Math.sqrt(Math.max(.04,rg.reach*rg.reach-lx*lx-lz*lz)))*(1-free))}
- A.hc=(A.hc||0)+(over-(A.hc||0))*(1-Math.exp(-A.dt*(over>(A.hc||0)?34:9)));hipT-=A.hc;
+ A.hc=(A.hc||0)+(over-(A.hc||0))*(1-Math.exp(-A.dt*(over>(A.hc||0)?34:9)));hipT-=A.hc;if(ew)hipT=mx(hipT,EM.hip[1]+A.pd);
  let lean=0,roll=0;if(onG){lean=G.lean*go*(mvz>0?mvz:mvz*.45)+A.lp*(1-cr*.5)+cr*.3+ANIM2.adsLean*(gun?ad:0)+clamp(-A.hs,0,.3)*1.1;roll=-mvx*go*.055*(1-cr*.5)+A.lr}
  else if(sat)lean=u.veh.T.lean;else if(st==='glide')lean=-.05+Math.sin(t*1.3)*.03;else if(inAir)lean=.05+.1*clamp(A.vy/7,-1,1)+A.lp*.5+.08*smooth(1,7,A.sp);
  lean+=(PK?PK[6]:0)+A.hf*.5;roll-=A.hs2*.4;if(sl>.01)lean=lerp(lean,-.42,sl);if(dn>.01)lean=lerp(lean,Math.acos(clamp((rg.ua+rg.fa+.045-rg.th-.07)/(rg.sy-rg.hip),-.12,.55)),dn);const swim=sm*smooth(.3,1.6,A.sp);if(sm>.01)lean=lerp(lean,lerp(.12,1.12,swim),sm);
  const hipTurn=onG?hw-POISE.hipYaw*span*(1-sm)+(gun?-.1*(1-go):0):0,pz=onG?-lean*.1*go-cr*.05-clamp(-A.hs,0,.3)*.25:0;
- const F=M4.mul(R,M4.trs(swx,hipT,pz,hipTurn,lean*(sat||dn>.5||sm>.5?1:.38)+cr*.1,roll0+roll*.5,1,1,1));
+ const E0=EM||{hip:[0,0,0],pel:[0,0,0],ch:[0,0,0]},F=M4.mul(R,M4.trs(mx(swx,E0.hip[0]),hipT,mx(pz,E0.hip[2]),mx(hipTurn,E0.pel[0]),mx(lean*(sat||dn>.5||sm>.5?1:.38)+cr*.1,E0.pel[1]),mx(roll0+roll*.5,E0.pel[2]),1,1,1));
  // ---- upper body: its bounce follows the hips a moment later; the shoulders turn against them
  const lagB=-(G.bounce||0)*.85*wave(2,low*2+.1)*go,tw=gun?POISE.gunYaw*(1-.6*A.run)*(1-sl*.3):0,cnt=onG?POISE.hipYaw*span*(gun?POISE.gunCounter:POISE.counter)*(1-sm):0;
- const U=M4.mul(R,M4.trs(swx*.6,hipT-bounce+lagB,pz,A.hk?A.hit*.1*A.hk:0,lean-aim*.42*(1-dn),roll-(onG?.022*wave(1,mid)*go:0),1,1,1));
- const C=M4.mul(U,M4.trs(0,0,0,tw+cnt+(PK?PK[5]:0)+A.hs2*.3+(onG?A.gy*.22:0),-.007*br*bk+(gun?-.06*clamp(A.rs||0,-.6,1.8):0)+(onG?.018*wave(2,low*2+.2)*go:0),onG?-.5*roll0:0,1,1,1)),orgF=[F[12],F[13],F[14]],orgU=[C[12],C[13],C[14]],r0=[0,rg.hip,0];
+ const U=M4.mul(R,M4.trs(mx(swx*.6,E0.hip[0]),hipT-(bounce-lagB)*(1-ew),mx(pz,E0.hip[2]),A.hk?A.hit*.1*A.hk:0,mx(lean-aim*.42*(1-dn),E0.ch[1]),mx(roll-(onG?.022*wave(1,mid)*go:0),E0.ch[2]),1,1,1));
+ const C=M4.mul(U,M4.trs(0,0,0,mx(tw+cnt+(PK?PK[5]:0)+A.hs2*.3+(onG?A.gy*.22:0),E0.ch[0]),-.007*br*bk+(gun?-.06*clamp(A.rs||0,-.6,1.8):0)+(onG?.018*wave(2,low*2+.2)*go:0),onG?-.5*roll0:0,1,1,1)),orgF=[F[12],F[13],F[14]],orgU=[C[12],C[13],C[14]],r0=[0,rg.hip,0];
  setBone(BM,BONE.pelvis,F,orgF,r0);setBone(BM,BONE.chest,C,orgU,r0);setBone(BM,BONE.waist,halfRot(F,C),V3.lerp(orgF,orgU,.5),r0);
 
  // ---- legs
@@ -186,6 +187,7 @@ function motionPose(u,A,rg,t,o,MDL){const B=A.B||(A.B={BM:new Float32Array(NBONE
     if(off(ank)>0){let lo=th,hi2=(hip[0]-ank[0])*Math.sin(fy)+(hip[2]-ank[2])*Math.cos(fy)>-.03?Math.max(th,1.2):Math.min(th,-.6);for(let k=0;k<7;k++){const m=(lo+hi2)/2;if(off(at(m))>0)lo=m;else hi2=m}th=hi2;ank=at(th)}tb=-clamp(th,0,.95)}
    ank[1]+=A.oy*.6;f.ax=ank[0];f.az=ank[2];f.ay=ank[1];f.th=th}
   if(sl>.01&&onG){const q=SLIDEFEET(rg)[i],p=M4.pt(R,[q[0],s>0?.13:.1,q[1]]),P2=M4.vec(R,s>0?[.1,1,.5]:[-1,.55,.6]);ank=V3.lerp(ank,p,sl);pole=V3.lerp(V3.norm(pole),V3.norm(P2),sl);th=lerp(th,s>0?-.5:.75,sl);fy+=angWrap(yaw+(s>0?0:-.7)-fy)*sl;tb*=1-sl}
+  if(ew&&onG){const q=EM.ft[i],rl=footRoll(sk,rg.an,q[4]),ey=yaw+q[3],p=M4.pt(R,[q[0],0,q[1]]);p[0]+=Math.sin(ey)*rl[0];p[2]+=Math.cos(ey)*rl[0];p[1]=footAt(p[0],p[2],u.y)+rg.an+rl[1]+q[2];ank=V3.lerp(ank,p,ew);pole=V3.lerp(V3.norm(pole),V3.norm(M4.vec(R,EM.kn[i])),ew);th=mx(th,q[4]);fy+=angWrap(ey-fy)*ew;tb=mx(tb,q[2]<.03?-clamp(q[4],0,.95):0)}
   if(free){let[a,k,side]=legFree(u,A,s,t,O),W=!onG?1:A.airK;const Q=sat||st==='fall'?R:F;let P2=M4.vec(R,[s*.14,0,1]),q=null,tk=null;
    if(dn>.01&&onG){const c2=Math.sin(TURN*(cy*.5+(i?.5:0)))*.13*smooth(.1,.6,A.sp);W=Math.max(W,dn);q=M4.pt(R,[s*(rg.hx+.03),.075,-rg.sh*.94+c2]);P2=M4.vec(R,[s*.1,-1,.55]);tk=1.42}
    else if(sm>.01&&onG){W=Math.max(W,sm);const c2=Math.sin(t*7+i*Math.PI)*.2,c3=Math.sin(t*3.1+i*Math.PI)*.35;a=lerp(.35+c3,-.12+c2,swim);k=lerp(.75-c3*.6,.28+Math.max(0,c2),swim)}
@@ -205,6 +207,7 @@ function motionPose(u,A,rg,t,o,MDL){const B=A.B||(A.B={BM:new Float32Array(NBONE
  else if(sm>.5){const c2=(t*.75+id)%1,p=smooth(0,.55,c2)-smooth(.6,1,c2),hp=sd=>swim>.4?[sd*lerp(.1,.46,p),lerp(.92,.5,p),lerp(.2,.12,p)]:[sd*(.36+.1*Math.sin(t*2.6+sd)),.34,.3+.06*Math.cos(t*2.6)];HR=handAt(U,[-.3,.9,.2],[0,-.3,1],hp(-1));HL=handAt(U,[.3,.9,.2],[0,-.3,1],hp(1));gripR=gripL=false} // breast stroke, or treading water
  else if(chan&&u.chan.k==='food'&&typeof FOOD!=='undefined'&&FOOD[u.chan.food]){foodN=u.chan.food;HR=foodPose(U,u.chan,FOOD[foodN]);gripR=true;HL=handAt(U,[.08,-1,.05],[-1,0,.1],[.25,.02,.07]);gripL=false}
  else if(chan){const q=Math.sin(t*5)*.015;HL=handAt(U,[-.7,.1,.5],[0,1,0],[.05,.27+q,.31]);HR=handAt(U,[.7,-.1,.6],[.2,-1,0],[-.03,.33-q,.33]);gripR=false}
+ else if(em){const X=EM.ground?R:C;HR=handAt(X,EM.RF,EM.RP,EM.R,.05,.02);HL=handAt(X,EM.LF,EM.LP,EM.L,.05,.02);gripR=gripL=EM.fist}
  else if(!g){ // pickaxe in the right hand; both arms swing against the legs, bent and high when running
   const M=PK||[0,0,0,0,0,0,0,0,0],on=PK?1:0,q=wave(1,-.02)*go*(1-on*.85),se=(A.swc||0)**2,rk=runK,arm=(sd,k)=>{const f=k*.5+.5;return[sd*lerp(lerp(.27,.2,f),lerp(.27,.13,f),rk),lerp(lerp(-.05,.02,f*f),lerp(.1,.38,f*f),rk)+.012*br*bk*.3,lerp(lerp(-.1,.2,f),lerp(-.24,.33,f),rk)]};
   const a=arm(-1,q),i2=1-go,sh=i2*(1-on)*smooth(2.2,3.4,A.still),low=i2*(1-on)*(1-sh); // carried low, head forward; after a few idle seconds it goes up on the shoulder
@@ -216,9 +219,11 @@ function motionPose(u,A,rg,t,o,MDL){const B=A.B||(A.B={BM:new Float32Array(NBONE
    -aim*.56-lean*(1-.5*rn)-kick*(hand?.3:.15)+rn*(hand?.75:.42)+RK[2]+se*1.1+wave(2,low*2+.24)*.035*rn+rest*.3,rn*(hand?0:-.25)+RK[3]+kick*.07*(A.kr||0)+arc*(hand?.05:.14)+lagY*.5+s1*.07*rn-roll*.8,1,1,1))}
  // a converted character with its own arms: the gun stays at its right shoulder (a pistol or the pickaxe, held at arm's length, comes in with shorter arms),
  // and hands held against the body (gliding, falling, dead, riding along) keep their pose at its arm length
- if(rg!==RIG0&&!(u.down&&onG)){const sD=q=>M4.pt(C,[q*BD.sx,BD.sy-BD.hip,0]),sR=q=>M4.pt(C,[q*rg.sx,rg.sy-rg.hip,rg.sz]),fit=(M,q,k)=>{if(!M)return M;const a=sD(q),b=sR(q),Q=M.slice();for(let c=0;c<3;c++)Q[12+c]=b[c]+(M[12+c]-a[c])*k;return Q};
+ if(rg!==RIG0&&!(u.down&&onG)&&!(em&&EM.ground)){const sD=q=>M4.pt(C,[q*BD.sx,BD.sy-BD.hip,0]),sR=q=>M4.pt(C,[q*rg.sx,rg.sy-rg.hip,rg.sz]),fit=(M,q,k)=>{if(!M)return M;const a=sD(q),b=sR(q),Q=M.slice();for(let c=0;c<3;c++)Q[12+c]=b[c]+(M[12+c]-a[c])*k;return Q};
   if(Wm)Wm=fit(Wm,-1,!g||g.hand?rg.armK:1);if(!(sat&&!u.seat&&u.veh.stM)){if(!foodN)HR=fit(HR,-1,rg.armK);HL=fit(HL,1,rg.armK)}}
  if(Wm){HR=handAt(Wm,[.12,-.3,1],[1,0,.12],[0,-.05,-.012]);if(g&&!(sat&&(g.hand||!u.seat))){const h=g.hold;HL=g.hand?handAt(Wm,[-.22,-.35,1],[-1,.15,.1],[.012,-.062,.012],.066,.03):handAt(Wm,[-.62,.12,.75],[.1,1,.05],[h[0],h[1]-.005,h[2]],.056,.03)}}
+ // an emote starts from wherever the hands were
+ if(em&&A.hOff){if(A.hOff===1)A.hOff=[HR,HL].map((M,i)=>{const b=B.hand[1-i],d=[b[12]-M[12],b[13]-M[13],b[14]-M[14]];return V3.len(d)<1.7?d:[0,0,0]});const k=1-smooth(0,.36,t-A.emT);[HR,HL].forEach((M,i)=>{for(let c=0;c<3;c++)M[12+c]+=A.hOff[i][c]*k});if(k<=0)A.hOff=0}
  // reload, the off hand: grip → magazine → pull it out and down → pouch on the belt → seat the new one → charging handle → grip
  let magAt=null,shellAt=null;const reloading=Wm&&g&&!sat&&!chan&&u.rl>0&&A.rlM>0;
  // shotguns load shell by shell: pouch on the belt -> loading port under the receiver -> thumb it in, four times
@@ -234,8 +239,8 @@ function motionPose(u,A,rg,t,o,MDL){const B=A.B||(A.B={BM:new Float32Array(NBONE
  // ---- arms: the shoulders give a little towards what the hands reach for, then two-bone arms
  const sideV=M4.vec(R,[1,0,0]),fwdV=M4.vec(R,[0,0,1]),dnV=M4.vec(R,[0,-1,0]);
  for(let i=0;i<2;i++){const s=i?-1:1,Hm=s>0?HL:HR,up=s>0?gripL:gripR;let tH=[Hm[12],Hm[13],Hm[14]];const sr=[s*rg.sx,rg.sy-rg.hip,rg.sz],rel=inRotV(C,V3.sub(tH,M4.pt(C,sr))),al=rg.ua+rg.fa;
-  const sh=M4.pt(C,[sr[0]-s*.014*clamp(rel[2]/al,0,1),sr[1]+.05*smooth(-.1,.9,rel[1]/al)+.0035*br*bk+(gun&&s<0?.012*ad:0),sr[2]+.034*clamp(rel[2]/al,-.5,1)]);
-  const pole=st==='glide'||st==='fall'?V3.add(V3.mul(sideV,s),V3.mul(fwdV,-.4)):u.down&&onG?V3.add(V3.mul(sideV,s*.5),V3.mul(fwdV,-1)):!g&&!sat&&!chan?V3.add(V3.add(V3.mul(dnV,.55),V3.mul(sideV,s*.45)),V3.mul(fwdV,-1)):V3.add(V3.add(dnV,V3.mul(sideV,s*(s>0?.35:.45))),V3.mul(fwdV,-.3));
+  const sh=M4.pt(C,[sr[0]-s*.014*clamp(rel[2]/al,0,1),sr[1]+.05*smooth(-.1,.9,rel[1]/al)+.0035*br*bk+(gun&&s<0?.012*ad:0)+(em?EM.sho*ew:0),sr[2]+.034*clamp(rel[2]/al,-.5,1)]);
+  const pole=em?M4.vec(R,s>0?EM.eL:EM.eR):st==='glide'||st==='fall'?V3.add(V3.mul(sideV,s),V3.mul(fwdV,-.4)):u.down&&onG?V3.add(V3.mul(sideV,s*.5),V3.mul(fwdV,-1)):!g&&!sat&&!chan?V3.add(V3.add(V3.mul(dnV,.55),V3.mul(sideV,s*.45)),V3.mul(fwdV,-1)):V3.add(V3.add(dnV,V3.mul(sideV,s*(s>0?.35:.45))),V3.mul(fwdV,-.3));
   // the support hand on a long gun: if the arm cannot reach the fore grip, it holds the gun further back (up to 32 cm), not in the air in front of it
   if(s>0&&Wm&&g&&!g.hand&&gripL&&!(u.rl>0&&A.rlM>0)){const ax=V3.norm(M4.vec(Wm,[0,0,-1])),d=V3.sub(tH,sh),Rr=al*.985,dl=V3.len(d);if(dl>Rr){const b=V3.dot(d,ax),disc=b*b-(dl*dl-Rr*Rr);tH=V3.add(tH,V3.mul(ax,clamp(disc>=0?-b-Math.sqrt(disc):-b,0,.32)))}}
   const[E,H]=ik(sh,tH,rg.ua,rg.fa,pole);armBones(BM,i,C,sh,E,H,[s*rg.sh0[0],rg.sh0[1],rg.sh0[2]],[s*rg.el0[0],rg.el0[1],rg.el0[2]]);B.hand[i]=at0(Hm,H);B.grip[i]=up}
@@ -245,6 +250,7 @@ function motionPose(u,A,rg,t,o,MDL){const B=A.B||(A.B={BM:new Float32Array(NBONE
  if(st==='fall')H=M4.mul(C,M4.trs(0,0,0,Math.sin(t*1.1+id)*.15,lerp(-.75,-.35,dv),0,1,1,1));
  else{const look=u.down?.25:sat?.02:0,pitch=lerp(-aim*.82,-.15,sm*swim)+look-A.gp*(onG?1:0)+(gun?.07*ad+.3*rlK+.05*clamp(A.rs||0,0,1.5):0)-A.hf*.35+(chan&&u.chan.k!=='food'?.35:0)+(PK?PK[6]*.7:0)+(st==='glide'?.18:0)+.012*wave(2,low*2+.3)*go;
   H=M4.trs(0,0,0,(sat?u.yaw:yaw)+(onG?A.gy:0)+(sat?0:clamp((A.yr||0)*.03,-.12,.12)),pitch,(gun?-ANIM2.cheek*ad:0)+roll*.35-A.hs2*.3,1,1,1);
+  if(ew)H=M4.trs(0,0,0,yaw+mx((onG?A.gy:0),EM.hd[0]),mx(pitch,EM.hd[1]),mx(0,EM.hd[2]),1,1,1);
   if(sat){const d=clamp(angWrap(u.yaw-yaw),-1.2,1.2);H=M4.mul(R,M4.trs(0,0,0,d,-clamp(u.pitch,-.7,.7)*.7,0,1,1,1))}}
  const nk=halfRot(C,H);setBone(BM,BONE.neck,nk,bonePt(BM,BONE.chest,n0),n0);setBone(BM,BONE.head,H,bonePt(BM,BONE.neck,h0),h0);
 

@@ -140,4 +140,23 @@ t('characters are bound to the 25-bone skeleton without gaps', () => {
     for (const k of ['pelvis', 'chest', 'head', 'waist', 'thigh', 'shin', 'foot', 'toe', 'arm', 'fore', 'knee', 'elbow']) assert.ok(used.has(BONE[k]), def.id + ' uses the ' + k);
   }
 });
+// emotes: every one has a pose, all numbers stay finite and hands within arm's reach; the rules start and stop them
+t('emotes have valid poses and stop when they should', () => {
+  const read = f => fs.readFileSync(path.join(play, f), 'utf8').replace(/^'use strict';/, ''), c = vm.createContext({ Math, console });
+  vm.runInContext(`const TURN=Math.PI*2,angWrap=a=>{a=(a+Math.PI)%TURN;return a<0?a+Math.PI:a-Math.PI},clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t,smooth=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)},rnd=(a,b)=>(a+b)/2,pick=a=>a[0];
+    const kfv=(p,K)=>{let i=0;while(i<K.length-2&&p>K[i+1][0])i++;const k=clamp((p-K[i][0])/(K[i+1][0]-K[i][0]),0,1);return K[i].slice(1).map((v,j)=>v+(K[i+1][j+1]-v)*k)};
+    let S=null,kill=()=>{},botUpdate=()=>{},step=()=>{},end=()=>{};` + read('game/emotes.js') + read('skins/emoteposes.js') + ';this.api={EMOTES,EPOSE,emFull,emote,emoteTick,emoteCode,emoteFromCode,set:s=>S=s}', c);
+  const { EMOTES, EPOSE, emFull, emote, emoteTick, emoteCode, emoteFromCode, set } = c.api, rg = { stand: .93, legK: 1, hx: .1, hip: .95, sy: 1.43, th: .43, sh: .42, ua: .28, fa: .26, an: .08 };
+  assert.equal(new Set(EMOTES.map(e => e.id)).size, EMOTES.length); assert.ok(EMOTES.length <= 12, 'one key each on the wheel');
+  for (const e of EMOTES) { assert.ok(EPOSE[e.id], e.id + ' has a pose'); for (let s = 0; s < 12; s += .05) { const q = emFull(EPOSE[e.id](s, rg), rg);
+    assert.ok(JSON.stringify(q).indexOf('null') < 0, e.id + ' numbers at ' + s.toFixed(2)); if (!q.ground) for (const [h, x] of [[q.R, -.2], [q.L, .2]]) assert.ok(Math.hypot(h[0] - x, h[1] - .5, h[2]) < .7, `${e.id}: hand out of reach at ${s.toFixed(2)}`); } }
+  const u = { state: 'ground', yaw: 1, hp: 100, sh: 0, vx: 0, vz: 0, anim: { kick: 0, swing: 0 } }, S = { t: 10, units: [u], p: u, build: 0 }; set(S);
+  const stops = (why, change, undo) => { assert.ok(emote(u, 'groove')); S.t += 1; emoteTick([u]); assert.ok(u.emo, 'goes on'); change(); emoteTick([u]); assert.equal(u.emo, null, why + ' ends it'); undo(); };
+  stops('walking', () => u.vx = 3, () => u.vx = 0); stops('a hit', () => u.hp = 90, () => u.hp = 100); stops('shooting', () => u.anim.kick = 1, () => u.anim.kick = 0); stops('jumping', () => u.air = true, () => u.air = false);
+  emote(u, 'wave'); S.t += 9; emoteTick([u]); assert.equal(u.emo, null, 'a greeting ends by itself'); u.air = true; assert.equal(emote(u, 'wave'), false, 'not in the air'); u.air = false;
+  emote(u, 'bow'); const o = { yaw: 0 }; emoteFromCode(o, emoteCode(u)); assert.equal(o.emo.id, 'bow'); const first = o.emo; emoteFromCode(o, emoteCode(u)); assert.equal(o.emo, first, 'the same one goes on'); emote(u, 'bow'); emoteFromCode(o, emoteCode(u)); assert.notEqual(o.emo, first, 'a repeat starts again'); emoteFromCode(o, undefined); assert.equal(o.emo, null, 'an older server sends nothing');
+});
+t('a new key does not undo key choices from an older save', () => {
+  const old = { ...plain(api.DEFAULTS.keys), jump: 'y' }; delete old.emote; const k = plain(api.cleanSettings({ keys: old })).keys; assert.equal(k.jump, 'y'); assert.notEqual(k.emote, 'y'); assert.equal(new Set(Object.values(k)).size, Object.keys(k).length);
+});
 console.log(`${scripts.length} scripts parse, ${n} browser-game tests passed`);

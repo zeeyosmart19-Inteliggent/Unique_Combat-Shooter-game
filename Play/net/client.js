@@ -116,10 +116,10 @@ function netApply(m){const p=S.p,R=S.ring;NET.time=m.time;NET.alive=m.alive;
  const[rx,rz,rr,ri,sh,next,ts,tx,tz,tr]=m.ring;if(sh&&!R.shrink){showBig('THE STORM IS CLOSING IN')}Object.assign(R,{x:rx,z:rz,r:rr,i:ri,shrink:!!sh,next,ts,tx,tz,tr});
  S.ship=m.ship?{x:m.ship[0],y:m.ship[1],z:m.ship[2],dx:m.ship[3],dz:m.ship[4],sp:30}:null;
  NET.tags=new Map((m.tags||[]).map(([id,...at])=>[id,at]));   // real players too far away to draw
- const seen=new Set();for(const r of m.units){const[id,x,y,z,yaw,pitch,fl,state,wn,wr,veh,seat]=r,u=NET.units.get(id);if(!u)continue;seen.add(id);
+ const seen=new Set();for(const r of m.units){const[id,x,y,z,yaw,pitch,fl,state,wn,wr,veh,seat,emo]=r,u=NET.units.get(id);if(!u)continue;seen.add(id);
   const mine=u===p&&!(fl&4)&&state!=='ship'&&(seatWait||PRED.on&&(PRED.on==='veh'?p.veh===S.vehicles[veh]:veh<0));
   const from=u.unsent?{x,y,z,yaw}:{x:u.x,y:u.y,z:u.z,yaw:u.yaw};u.from=from;u.to={x,y,z,yaw};u.unsent=false;u.age=0;
-  if(!mine){u.crouch=!!(fl&1);u.air=!!(fl&2)}const dead=!!(fl&4);if(dead&&!u.dead)u.deathT=S.t;u.dead=dead;if(u!==p){u.ads=!!(fl&8)}if(!mine)u.dive=!!(fl&16);if(u!==p)u.state=state;if(u!==p){u.pitch=pitch;if(u.slots.length<2||u.slots[1].n!==wn)u.slots=[{n:'pickaxe'},{n:wn,r:wr,ammo:30}];u.cur=wn==='pickaxe'?0:1}
+  if(!mine){u.crouch=!!(fl&1);u.air=!!(fl&2)}if(u!==p)emoteFromCode(u,emo);const dead=!!(fl&4);if(dead&&!u.dead)u.deathT=S.t;u.dead=dead;if(u!==p){u.ads=!!(fl&8)}if(!mine)u.dive=!!(fl&16);if(u!==p)u.state=state;if(u!==p){u.pitch=pitch;if(u.slots.length<2||u.slots[1].n!==wn)u.slots=[{n:'pickaxe'},{n:wn,r:wr,ammo:30}];u.cur=wn==='pickaxe'?0:1}
   if(u!==p||!seatWait){u.veh=veh>=0?S.vehicles[veh]:null;u.seat=seat}if(mine&&!seatWait&&PRED.on==='foot'&&m.self)reconcile({x,y,z},m.self.ack)}
  // anyone out of range is parked out of sight until they come back
  for(const u of S.units)if(!seen.has(u.id)&&!u.dead){u.unsent=true;u.x=u.z=1e4;u.to=null}
@@ -163,7 +163,7 @@ function netEvent(e){const p=S.p;
  else if(e.e==='elim'){const u=NET.units.get(e.id);if(u){burst(u.x,u.y+1,u.z,'elim',40);if(e.by===NET.id){const rev=e.id===NET.killerId;showBig(rev?`REVENGE · ${esc(u.name)}`:`ELIMINATED ${esc(u.name)}`);AU.elim();if(rev){NET.killerId=0;AU.tone(null,{f0:392,f1:784,dur:.35,vol:.25,type:'square',delay:.15})}}if(u===p)NET.killerId=e.by}}
  else if(e.e==='toast')toast(e.t)}
 // ---------- per frame
-function netStep(dt){if(!NET.live)return;const s=S,p=s.p;s.t+=dt;if(Math.abs(s.t-NET.time)>.25)s.t=NET.time;
+function netStep(dt){if(!NET.live)return;const s=S,p=s.p;s.t+=dt;emoteTick([p]);if(Math.abs(s.t-NET.time)>.25)s.t=NET.time;
  for(const u of s.units){u.anim.kick=Math.max(0,u.anim.kick-dt*9);u.anim.swing=Math.max(0,u.anim.swing-dt*2.2);
   if(u===p&&PRED.on&&PRED.on===predictable(p)){if(!u.dead&&u.state==='ground')u.anim.ph+=Math.hypot(u.vx,u.vz)*dt*1.5;continue}
   if(!u.to)continue;u.age+=dt;const k=Math.min(1.25,u.age*15);const ox=u.x,oz=u.z;u.x=lerp(u.from.x,u.to.x,k);u.y=lerp(u.from.y,u.to.y,k);u.z=lerp(u.from.z,u.to.z,k);
@@ -202,7 +202,7 @@ function netPress(e,down){if(!NET.live||!S||S.p.dead||down&&(e.repeat||paused))r
 addEventListener('keydown',e=>netPress(e,true));addEventListener('keyup',e=>netPress(e,false));
 const netClick=e=>{if(NET.live&&S&&!S.p.dead){if(e.type==='mousedown'&&e.button===0)TRIG.click=true;netInput()}};cv.addEventListener('mousedown',netClick);addEventListener('mouseup',netClick);
 function netEnd(){NET.live=false;if(S){S.over=true}unlockPointer();paused=false;$('pause').hidden=true;document.body.classList.remove('playing');$('menu').hidden=false;$('hud').hidden=true;showPass()}
-function netOver(m){if(!NET.live)return;const me=m.table.find(r=>r.id===NET.id),win=me&&m.winner===S.p.name;if(win){showBig('#1 · LAST ONE STANDING');AU.win()}
+function netOver(m){if(!NET.live)return;const me=m.table.find(r=>r.id===NET.id),win=me&&m.winner===S.p.name;if(win){showBig('#1 · LAST ONE STANDING');AU.win();emote(S.p,'cheer')}
  setTimeout(()=>{netEnd();$('res').innerHTML=`<div class="rt">${win?'#1 · LAST ONE STANDING':m.winner?esc(m.winner)+' WINS':'MATCH OVER'}</div><table class="board"><tr><th>Player</th><th>Place</th><th>Eliminations</th><th>Damage</th></tr>${m.table.sort((a,b)=>a.place-b.place).map(r=>`<tr><td>${esc(r.name)}</td><td>#${r.place}</td><td>${r.kills}</td><td>${r.dmg}</td></tr>`).join('')}</table>`},win?2500:800)}
 // ---------- hook into the game
 // damage is the server's business; predicted movement must never hurt you

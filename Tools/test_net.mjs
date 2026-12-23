@@ -181,6 +181,14 @@ try {
     assert.ok(!S.pieces.some(b => b.nid === cover.nid));
     await until(() => a.got.some(m => m.t === 's' && m.piecesGone.includes(cover.nid)), 'piece gone in snapshot');
   });
+  await t('emotes: start while standing, everyone sees them, walking or a wrong number does nothing', async () => {
+    put(ua, 0, -30); ua.vx = ua.vz = 0; const from = b.got.length;
+    for (const e of [99, -1, 'wave', null]) assert.equal((await act(a, { a: 'emote', e })).ok, false);
+    assert.equal((await act(a, { a: 'emote', e: 7 })).ok, true); assert.equal(ua.emo.id, 'groove');
+    await until(() => b.got.slice(from).some(m => m.t === 's' && m.units.some(r => r[0] === ua.id && (r[12] & 31) === 8)), 'the emote reaches the other player');
+    ua.hp -= 5; await until(() => !ua.emo, 'being hit ends it'); ua.hp += 5;
+    await until(() => b.last('s').units.some(r => r[0] === ua.id && r[12] === 0), 'its end reaches the other player');
+  });
   await t('doors: open and shut within reach, shut doors block, everyone sees it', async () => {
     const D = sim.doors, d = D.find(d => d.kind > 0); assert.ok(D.length > 50, 'houses have doors'); assert.equal(d.open, false, 'front doors start shut'); assert.equal(d.solidOn, true);
     put(ua, d.cx + 40, d.cz); assert.equal((await act(a, { a: 'door', i: d.i, o: true })).ok, false, 'too far');

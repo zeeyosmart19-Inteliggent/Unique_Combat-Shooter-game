@@ -26,7 +26,7 @@ const DOWNED={bleed:45,revive:4,reviveHp:30,speed:1.4,reach:2.2};
 const DEFAULTS={mode:'solo',light:'day',botLevel:'easy',sens:1,invertX:false,invertY:false,fov:1.02,uiScale:1,toggleAim:false,toggleSprint:false,holdCrouch:false,
  colorblind:false,reducedMotion:false,captions:true,damageNumbers:true,flash:1,master:.8,sfx:1,music:.5,ambience:.8,quality:'ultra',qv:2,bots:39,
  keys:{forward:'w',back:'s',left:'a',right:'d',jump:' ',crouch:'control',use:'e',reload:'r',heal:'h',build:'q',pickaxe:'f',map:'tab',
-  wall:'z',floor:'x',ramp:'c',roof:'v',cover:'b',box:'n',rush:'m',remove:'t'}};
+  wall:'z',floor:'x',ramp:'c',roof:'v',cover:'b',box:'n',rush:'m',remove:'t',emote:'y'}};
 // building: every piece costs wood; Z X C V B pick a piece and start building at once (piece number = position in names)
 // repeat: seconds between pieces while the button is held · refund: wood back when you take down your own piece · start: wood you spawn with
 // cost 0 = free, unlimited building (no need to chop trees). maxOwn caps how many pieces one player can have standing; rate and burst
@@ -58,7 +58,10 @@ function cleanSettings(raw){const s=JSON.parse(JSON.stringify(DEFAULTS));if(!raw
  if(!BOT_LEVELS[s.botLevel])s.botLevel=DEFAULTS.botLevel;if(!MODES[s.mode])s.mode=DEFAULTS.mode;if(!LIGHTING[s.light])s.light=DEFAULTS.light;if(!['ultra','high','fast'].includes(s.quality))s.quality=DEFAULTS.quality;
  // one-time move to the Ultra setting when it was added, for anyone still on the old default; their later choice is kept
  if(!(raw.qv>=2)&&raw.quality==='high')s.quality='ultra';s.qv=2;
- if(raw.keys&&typeof raw.keys==='object'){const next={...s.keys};for(const a in next)if(typeof raw.keys[a]==='string'&&raw.keys[a].length)next[a]=raw.keys[a];if(new Set(Object.values(next)).size===Object.keys(next).length)s.keys=next}
+ if(raw.keys&&typeof raw.keys==='object'){const next={...s.keys};for(const a in next)if(typeof raw.keys[a]==='string'&&raw.keys[a].length)next[a]=raw.keys[a];
+  // a key added in an update must not clash with one the player chose earlier
+  if(!raw.keys.emote){const used=new Set(Object.keys(next).filter(a=>a!=='emote').map(a=>next[a]));if(used.has(next.emote))next.emote=[...'yujkloi'].find(k=>!used.has(k))||next.emote}
+  if(new Set(Object.values(next)).size===Object.keys(next).length)s.keys=next}
  return s}
 // physical key -> the built-in key the game listens for
 function canonKey(k,keys){for(const a in keys)if(keys[a]===k)return DEFAULTS.keys[a];for(const a in keys)if(DEFAULTS.keys[a]===k)return'unbound:'+k;return k}
