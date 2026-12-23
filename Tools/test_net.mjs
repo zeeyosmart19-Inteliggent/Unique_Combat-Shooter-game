@@ -190,6 +190,13 @@ try {
     await until(() => b.got.slice(from).some(m => m.t === 's' && m.doors && m.doors.some(([i, o]) => i === d.i && o === 1)), 'door change reaches the other player');
     assert.equal((await act(a, { a: 'door', i: d.i, o: false })).ok, true); assert.equal(d.open, false); assert.equal(d.solidOn, true);
   });
+  await t('names: a real player out of draw range is still placed for the name label, bots are not', async () => {
+    const at = [ub.x, ub.z]; put(ua, -400, 0); put(ub, 300, 0); let n = a.got.length;
+    const far = () => a.got.slice(n).find(m => m.t === 's' && m.tags?.some(r => r[0] === B)); await until(far, 'far player in tags');
+    const m = far(); assert.ok(!m.units.some(r => r[0] === B), 'not drawn that far away'); assert.ok(m.tags.every(r => sim.humans.has(r[0]) && r[0] !== A), 'only other real players');
+    assert.ok(Math.abs(m.tags.find(r => r[0] === B)[1] - 300) < 5);
+    put(ub, -380, 0); n = a.got.length; await until(() => a.got.slice(n).some(m => m.t === 's' && m.units.some(r => r[0] === B) && !m.tags.length), 'drawn again when near'); put(ub, ...at);
+  });
   await t('vehicles: in reach, one driver, and out again', async () => {
     const v = S.vehicles.find(v => v.type === 'jeep' && !v.driver && !v.dead), i = S.vehicles.indexOf(v);
     put(ua, v.x + 60, v.z); assert.equal((await act(a, { a: 'enter', i })).ok, false, 'too far');

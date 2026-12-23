@@ -115,6 +115,7 @@ function netApply(m){const p=S.p,R=S.ring;NET.time=m.time;NET.alive=m.alive;
  const seatWait=actWaiting('enter','exit');
  const[rx,rz,rr,ri,sh,next,ts,tx,tz,tr]=m.ring;if(sh&&!R.shrink){showBig('THE STORM IS CLOSING IN')}Object.assign(R,{x:rx,z:rz,r:rr,i:ri,shrink:!!sh,next,ts,tx,tz,tr});
  S.ship=m.ship?{x:m.ship[0],y:m.ship[1],z:m.ship[2],dx:m.ship[3],dz:m.ship[4],sp:30}:null;
+ NET.tags=new Map((m.tags||[]).map(([id,...at])=>[id,at]));   // real players too far away to draw
  const seen=new Set();for(const r of m.units){const[id,x,y,z,yaw,pitch,fl,state,wn,wr,veh,seat]=r,u=NET.units.get(id);if(!u)continue;seen.add(id);
   const mine=u===p&&!(fl&4)&&state!=='ship'&&(seatWait||PRED.on&&(PRED.on==='veh'?p.veh===S.vehicles[veh]:veh<0));
   const from=u.unsent?{x,y,z,yaw}:{x:u.x,y:u.y,z:u.z,yaw:u.yaw};u.from=from;u.to={x,y,z,yaw};u.unsent=false;u.age=0;
@@ -215,7 +216,10 @@ const _netTree=treeHit;treeHit=function(t,u){if(S&&S.net){if(!u&&t.hp<=60)ghostl
 const _netShoot=shoot;shoot=function(u,aim){if(!(S&&S.net)){_netShoot(u,aim);return}const n=S.rockets.length;_netShoot(u,aim);const r=S.rockets.splice(n)[0];TRIG.shots.push({t:performance.now(),r,w:u.slots[u.cur].n});if(r)shellFired(r)};
 const _localStep=step;step=function(dt){if(S&&S.net){netStep(dt);return}_localStep(dt)};
 const _netHud=hud;hud=function(VP){_netHud(VP);if(!S.net)return;$('alive').textContent=NET.alive??'';
- const h=S.units.filter(u=>!u.bot&&u!==S.p&&!u.dead&&!u.unsent&&Math.hypot(u.x-S.p.x,u.z-S.p.z)<60&&canSee(S.p,u)).map(u=>{const s=project([u.x,u.y+2.2,u.z],VP);return s?`<span style="left:${s[0]|0}px;top:${s[1]|0}px;color:#ffb36b">${esc(u.name)}</span>`:''}).join('');if($('marks').innerHTML!==h)$('marks').innerHTML=h};
+ // every real player's name, at any distance and through walls; bots get none. In the drop ship everyone stands together, so names stack.
+ let row=0;const h=S.units.filter(u=>!u.bot&&u!==S.p&&!u.dead).map(u=>{const far=u.unsent&&NET.tags&&NET.tags.get(u.id);if(u.unsent&&!far)return'';
+  const[x,y,z]=far||[u.x,u.y,u.z],s=project([x,y+2.2,z],VP);if(!s)return'';const d=Math.hypot(x-S.p.x,z-S.p.z),up=u.state==='ship'&&!far?18*row++:0;
+  return`<span class="ntag" style="left:${s[0]|0}px;top:${(s[1]|0)-up}px">${esc(u.name)}${d>30?` <small>${Math.round(d)} m</small>`:''}</span>`}).join('');if($('marks').innerHTML!==h)$('marks').innerHTML=h};
 const _netLeave=leaveMatch;leaveMatch=function(){if(S&&S.net&&NET.live){netSend({t:'leave'});netEnd();return}_netLeave()};
 {const box=document.createElement('div');box.id='online';$('modes').after(box);
  const say=t=>{if(!NET.ws)box.innerHTML='<h3>ONLINE</h3><p>'+t+'</p>'},

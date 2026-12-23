@@ -28,6 +28,8 @@ Run that from the project folder and open <http://127.0.0.1:8770/> in two window
 
 The server runs the same rules as the game and decides movement, hits, damage, loot, building and (when it is on) the storm. Clients only send what they press and where they look. Your own walking, falling, gliding and driving are also predicted on your computer and then corrected towards the server, so they respond at once. Your shots flash, sound and use ammo at once too, but the server alone decides hits and damage. It judges a shot against where other players were on your screen, up to 0.4 s back.
 
+Every living real player's name shows above their head for the whole match, at any distance and through walls, with the distance beyond 30 m. Bots have no label. The server sends distant players' positions for this, so everyone can always see where everyone is.
+
 Picking up, opening crates, healing, building, getting in and out of vehicles, rockets and grenades also show at once. Each is sent to the server, which checks reach, cost and whether it is still possible, and answers yes or no; a no is undone on your screen.
 
 ### Friends over the internet

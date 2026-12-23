@@ -128,9 +128,10 @@ function snapshot(){const s=S,R=s.ring,sh=s.ship,ch=changes(),events=EV;EV=[];
   alive:s.units.filter(u=>!u.dead).length,drops:(s.drops||[]).map(d=>[r2(d.x),r2(d.y),r2(d.z),d.landed?1:0,d.open?1:0]),rockets:s.rockets.map(k=>[r2(k.p[0]),r2(k.p[1]),r2(k.p[2]),r2(k.v[0]),r2(k.v[1]),r2(k.v[2]),k.grenade?1:0,k.rid||0,k.owner?k.owner.id:0,r3(k.t)]),...ch};
  const rows=s.units.map(u=>[u,unitRow(u)]);
  return id=>{const me=humans.get(id),view=me&&!me.dead?me:me&&me.lastBy&&!me.lastBy.dead?me.lastBy:s.units.find(u=>!u.dead)||me;
-  // players far outside draw range are not sent at all
-  const near=rows.filter(([u])=>u===me||u.state==='ship'||Math.hypot(u.x-view.x,u.z-view.z)<420).map(r=>r[1]);
-  return{...base,units:near,self:me?selfState(me):null,ev:events.filter(e=>!e.to||e.to===id).map(({to,...e})=>e)}}}
+  // players far outside draw range are not drawn, so only real players' places are sent for their name labels
+  const near=rows.filter(([u])=>u===me||u.state==='ship'||Math.hypot(u.x-view.x,u.z-view.z)<420).map(r=>r[1]),sent=new Set(near.map(r=>r[0]));
+  const tags=[...humans.values()].filter(u=>u!==me&&!u.dead&&!sent.has(u.id)).map(u=>[u.id,r2(u.x),r2(u.y),r2(u.z)]);
+  return{...base,units:near,tags,self:me?selfState(me):null,ev:events.filter(e=>!e.to||e.to===id).map(({to,...e})=>e)}}}
 // everything a client needs when the match starts or when it reconnects
 function fullState(id){const s=S,me=humans.get(id);if(me)me.input.sel=0;for(const l of s.loot)l.nid=l.nid||s.nextId++;for(const b of s.pieces)b.nid=b.nid||s.nextId++;
  return{t:'start',you:id,units:s.units.map(u=>({id:u.id,name:u.name,outfit:u.outfit,mask:u.mask||null,bot:u.bot})),vehicles:s.vehicles.map(v=>({type:v.type,x:r2(v.x),z:r2(v.z),yaw:r3(v.yaw)})),
