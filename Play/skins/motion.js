@@ -30,6 +30,11 @@ function moveAt(v){const V=MOVE.v;let i=1;while(i<V.length-1&&v>V[i])i++;const k
 // a damped spring: A[k] is pulled to a target, A[k+'v'] is its speed
 function springTo(A,k,target,stiff,damp,dt){let x=A[k]||0,v=A[k+'v']||0;const n=Math.max(1,Math.ceil(dt/.008)),h=dt/n;for(let i=0;i<n;i++){v+=(stiff*(target-x)-damp*v)*h;x+=v*h}A[k]=x;A[k+'v']=v}
 // where an ankle goes when the foot rolls by th about its ball (heel up, th > 0) or its heel (toes up): [forward, up] from standing flat
+// how the ground under a foot leans: [rising toward the toes, rising toward the person's left], radians. Only for people near the camera, and only on
+// an even slope (hill, ramp, roof): over a step or an edge the foot stays level.
+const FSLOPE={half:.1,max:.7,even:.025,near:40,rate:16};
+function footSlope(u,A,f,fy){const T=FSLOPE;let p=0,r=0;if(Math.abs(u.x-CAM.eye[0])<T.near&&Math.abs(u.z-CAM.eye[2])<T.near){const x=u.x+f.rx,z=u.z+f.rz,s=Math.sin(fy)*T.half,c=Math.cos(fy)*T.half,m=footAt(x,z,u.y),lean=(dx,dz)=>{const a=footAt(x+dx,z+dz,u.y),b=footAt(x-dx,z-dz,u.y),g=Math.atan2(a-b,2*T.half);return Math.abs((a+b)/2-m)<T.even&&Math.abs(g)<T.max?g:0};p=lean(s,c);r=lean(c,-s)}
+ const k=1-Math.exp(-A.dt*T.rate);f.sp=(f.sp||0)+(p-(f.sp||0))*k;f.sr=(f.sr||0)+(r-(f.sr||0))*k;return[f.sp,f.sr]}
 function footRoll(F,an,th){if(Math.abs(th)<.001)return[0,0];const a=th>0?F.ball:F.heel,b=-(an-.012),c=Math.cos(th),s=Math.sin(th);return[a-(a*c+b*s),b-(-a*s+b*c)]}
 // ---------- one-off motions, as keyframes [time 0..1, values...] eased with smoothstep between keys
 function kfv(p,K){if(p<=K[0][0])return K[0].slice(1);for(let i=1;i<K.length;i++)if(p<=K[i][0]){const a=K[i-1],b=K[i],x=(p-a[0])/(b[0]-a[0]),e=x*x*(3-2*x);return a.slice(1).map((v,j)=>v+(b[j+1]-v)*e)}return K[K.length-1].slice(1)}
@@ -176,7 +181,7 @@ function motionPose(u,A,rg,t,o,MDL){const B=A.B||(A.B={BM:new Float32Array(NBONE
 
  // ---- legs
  const free=!onG||A.airK>.01||dn>.01||sm>.01,O={st,fx,dv,fl,sat};
- for(let i=0;i<2;i++){const s=i?-1:1,f=A.F[i],sk=K.foot[i],hip=M4.pt(F,[s*rg.hx,rg.hy-rg.hip,0]),toeOut=Math.atan2(sk.bx-s*rg.hx,Math.max(.03,sk.ball));let ank=null,pole=null,th=0,fy=f.yaw,tb=0;
+ for(let i=0;i<2;i++){const s=i?-1:1,f=A.F[i],sk=K.foot[i],hip=M4.pt(F,[s*rg.hx,rg.hy-rg.hip,0]),toeOut=Math.atan2(sk.bx-s*rg.hx,Math.max(.03,sk.ball));let ank=null,pole=null,th=0,fy=f.yaw,tb=0,sp=0,sr=0;
   if(onG){ // standing on it, or swinging over it
    const kd=[Math.sin(yaw+hw),Math.cos(yaw+hw)],sd=[Math.cos(yaw+hw),-Math.sin(yaw+hw)],out=s*(.13+cr*.22+(1-go)*.05);pole=[kd[0]+sd[0]*out+Math.sin(fy)*.35*(1-go),0,kd[1]+sd[1]*out+Math.cos(fy)*.35*(1-go)];
    if(f.sw){const v=f.p,G2=A.mode==='go'?G:null,lift=G2?G2.lift*(1-cr*.4)*(A.back?.6:1):POISE.step.lift,land=G2?landPitch(A,G2):0,rl=footRoll(sk,rg.an,land),e=smooth(0,1,v),gy=G2?f.gr+u.y:f.y; /* the ground right under the passing foot, seen from the body: on a slope both move up or down together */
@@ -185,16 +190,16 @@ function motionPose(u,A,rg,t,o,MDL){const B=A.B||(A.B={BM:new Float32Array(NBONE
     th=f.sth*(1-smooth(0,.34,v))+(shin*lerp(.35,.92,runK)+.06)*smooth(0,.34,v)*(1-smooth(.6,.97,v))+land*smooth(.6,.97,v);if(!G2)th=f.sth*(1-e)+.25*Math.sin(Math.PI*v);tb=-Math.max(0,f.sth)*(1-smooth(0,.22,v))}
    else{th=footPitch(A,f,G,cr);const at=a=>{const rl=footRoll(sk,rg.an,a);return[u.x+f.rx+Math.sin(fy)*rl[0],f.y+rg.an+rl[1],u.z+f.rz+Math.cos(fy)*rl[0]]},off=q=>V3.len(V3.sub(q,hip))-rg.reach;ank=at(th);
     if(off(ank)>0){let lo=th,hi2=(hip[0]-ank[0])*Math.sin(fy)+(hip[2]-ank[2])*Math.cos(fy)>-.03?Math.max(th,1.2):Math.min(th,-.6);for(let k=0;k<7;k++){const m=(lo+hi2)/2;if(off(at(m))>0)lo=m;else hi2=m}th=hi2;ank=at(th)}tb=-clamp(th,0,.95)}
-   ank[1]+=A.oy*.6;f.ax=ank[0];f.az=ank[2];f.ay=ank[1];f.th=th}
+   [sp,sr]=footSlope(u,A,f,fy-toeOut);ank[1]+=A.oy*.6+rg.an*(1/(Math.cos(sp)*Math.cos(sr))-1);f.ax=ank[0];f.az=ank[2];f.ay=ank[1];f.th=th}
   if(sl>.01&&onG){const q=SLIDEFEET(rg)[i],p=M4.pt(R,[q[0],s>0?.13:.1,q[1]]),P2=M4.vec(R,s>0?[.1,1,.5]:[-1,.55,.6]);ank=V3.lerp(ank,p,sl);pole=V3.lerp(V3.norm(pole),V3.norm(P2),sl);th=lerp(th,s>0?-.5:.75,sl);fy+=angWrap(yaw+(s>0?0:-.7)-fy)*sl;tb*=1-sl}
   if(ew&&onG){const q=EM.ft[i],rl=footRoll(sk,rg.an,q[4]),ey=yaw+q[3],p=M4.pt(R,[q[0],0,q[1]]);p[0]+=Math.sin(ey)*rl[0];p[2]+=Math.cos(ey)*rl[0];p[1]=footAt(p[0],p[2],u.y)+rg.an+rl[1]+q[2];ank=V3.lerp(ank,p,ew);pole=V3.lerp(V3.norm(pole),V3.norm(M4.vec(R,EM.kn[i])),ew);th=mx(th,q[4]);fy+=angWrap(ey-fy)*ew;tb=mx(tb,q[2]<.03?-clamp(q[4],0,.95):0)}
   if(free){let[a,k,side]=legFree(u,A,s,t,O),W=!onG?1:A.airK;const Q=sat||st==='fall'?R:F;let P2=M4.vec(R,[s*.14,0,1]),q=null,tk=null;
    if(dn>.01&&onG){const c2=Math.sin(TURN*(cy*.5+(i?.5:0)))*.13*smooth(.1,.6,A.sp);W=Math.max(W,dn);q=M4.pt(R,[s*(rg.hx+.03),.075,-rg.sh*.94+c2]);P2=M4.vec(R,[s*.1,-1,.55]);tk=1.42}
    else if(sm>.01&&onG){W=Math.max(W,sm);const c2=Math.sin(t*7+i*Math.PI)*.2,c3=Math.sin(t*3.1+i*Math.PI)*.35;a=lerp(.35+c3,-.12+c2,swim);k=lerp(.75-c3*.6,.28+Math.max(0,c2),swim)}
    if(!q){const td=M4.vec(Q,V3.norm([s*side,-Math.cos(a),Math.sin(a)])),sd=M4.vec(Q,V3.norm([s*side*.5,-Math.cos(a-k),Math.sin(a-k)]));const kn=V3.add(hip,V3.mul(td,rg.th));q=V3.add(kn,V3.mul(sd,rg.sh));P2=V3.add(V3.sub(kn,V3.lerp(hip,q,.5)),V3.mul(P2,.05));tk=(sat?.05:st==='fall'?rx:0)+(sat?0:(k-a)*.8+(inAir?.25+.35*smooth(-1,3,A.vy):.2))}
-   ank=ank?V3.lerp(ank,q,W):q;pole=pole?V3.lerp(V3.norm(pole),V3.norm(P2),W):P2;th=lerp(th,tk,W);fy=onG?fy:yaw+s*.08;tb*=1-W;if(!onG){f.rx=ank[0]-u.x;f.rz=ank[2]-u.z;f.ay=ank[1];f.ax=ank[0];f.az=ank[2];f.yaw=fy;f.th=th}}
+   ank=ank?V3.lerp(ank,q,W):q;pole=pole?V3.lerp(V3.norm(pole),V3.norm(P2),W):P2;th=lerp(th,tk,W);fy=onG?fy:yaw+s*.08;tb*=1-W;sp*=1-W;sr*=1-W;if(!onG){f.rx=ank[0]-u.x;f.rz=ank[2]-u.z;f.ay=ank[1];f.ax=ank[0];f.az=ank[2];f.yaw=fy;f.th=th}}
   const D=V3.sub(ank,hip),l=V3.len(D);if(l>rg.reach){ank=V3.add(hip,V3.mul(D,rg.reach/l))}const J=ik(hip,ank,rg.th,rg.sh,pole),knee=J[0];ank=J[1];legBones(BM,i,F,hip,knee,ank,pole,rg);
-  const Fm=M4.trs(ank[0],ank[1],ank[2],fy-toeOut,th,0,1,1,1);B.foot[i]=M4.trs(ank[0],ank[1],ank[2],fy,th,0,1,1,1);setBone(BM,BONE.foot+i,Fm,ank,[s*rg.hx,rg.an,0]);const b0=[sk.bx,.03,sk.ball];setBone(BM,BONE.toe+i,M4.trs(0,0,0,fy-toeOut,th+tb,0,1,1,1),bonePt(BM,BONE.foot+i,b0),b0)}
+  sp*=(1-sl)*(1-ew);sr*=(1-sl)*(1-ew);const Fm=M4.trs(ank[0],ank[1],ank[2],fy-toeOut,th-sp,sr,1,1,1);B.foot[i]=M4.trs(ank[0],ank[1],ank[2],fy,th-sp,sr,1,1,1);setBone(BM,BONE.foot+i,Fm,ank,[s*rg.hx,rg.an,0]);const b0=[sk.bx,.03,sk.ball];setBone(BM,BONE.toe+i,M4.trs(0,0,0,fy-toeOut,th+tb-sp,sr,1,1,1),bonePt(BM,BONE.foot+i,b0),b0)}
 
  // ---- weapon and hands
  const kick=clamp(A.rs||0,-.6,1.8),run=A.run,arc=Math.sin(Math.PI*clamp(ad,0,1)),lagY=clamp(-(A.yr||0)*ANIM2.lag,-.16,.16);let Wm=null,HR=null,HL=null,gripR=true,gripL=true,foodN=null;const sway=go*(1-ad*.7);
@@ -262,16 +267,21 @@ function footPitch(A,f,G,cr){if(A.mode!=='go')return f.s<0?.5*cr*(1-A.sl):0;cons
 
 // ---------- drawing: the body with its bones, hands, weapon, mask and whatever is in the hands
 const BPAL=new Float32Array(32);
+// the same bones with the head drawn smaller round its own middle, for masks that go over a helmet
+const BMIN=new Float32Array(NBONE*16);
+function headInside(BM,h,k){BMIN.set(BM);const o=BONE.head*16,c=[0,h.top-MASK_FIT.eyes,h.c[2]],p=bonePt(BM,BONE.head,[c[0],c[1],c[2]-.03]);for(let i=0;i<3;i++){for(let j=0;j<3;j++)BMIN[o+j*4+i]*=k;BMIN[o+12+i]=p[i]-(BM[o+i]*c[0]+BM[o+4+i]*c[1]+BM[o+8+i]*c[2])*k}return BMIN}
 drawUnit=function(P,u,t,lod){const o=u.look;if(!o||!o.skin)return;const MDL=!!(o.model&&typeof modelReady==='function'&&modelReady(o)),rg=rigOf(o,MDL),A=u.anim,hi=lod===0; // a converted character (and its own measurements) once its files have loaded
  if(A.poseT!==t||A.poseR!==rg||!A.B){motionPose(u,A,rg,t,o,MDL);A.poseT=t;A.poseR=rg}
  const B=A.B,BM=B.BM,{C,Wm,foodN,wn,g,w}=B,dead=u.dead,sat=!!u.veh&&!dead,col=o.gloves||o.skin;
  if(!MDL)for(let i=0;i<2;i++)drawMesh(P,bootMesh(hi,lod>1),B.foot[i],o.boots);
  if(lod<2)for(let i=0;i<2;i++){drawMesh(P,handMesh(B.grip[i]?'grip':'open',!!o.gloves,i===1,hi),B.hand[i],col);if(i&&foodN)drawFoodHeld(P,foodN,M4.mul(B.hand[i],foodInHand()))}
  // body: one draw, colours and fabrics from the outfit
- if(MDL)drawModelBody(P,o,lod,BM);else{const pal=[[o.shirt,o.shirtM],[o.pants,o.pantsM],[o.skin,12],[dim(o.shirt,.86),o.shirtM]];pal.forEach(([c,mt],i)=>{BPAL[i*4]=c[0];BPAL[i*4+1]=c[1];BPAL[i*4+2]=c[2];BPAL[i*4+3]=mt});
+ if(MDL)drawModelBody(P,o,lod,o.mask&&MASK_FIT.inside[o.mask]?headInside(BM,o.model.head,MASK_FIT.inside[o.mask]):BM);else{const pal=[[o.shirt,o.shirtM],[o.pants,o.pantsM],[o.skin,12],[dim(o.shirt,.86),o.shirtM]];pal.forEach(([c,mt],i)=>{BPAL[i*4]=c[0];BPAL[i*4+1]=c[1];BPAL[i*4+2]=c[2];BPAL[i*4+3]=mt});
   if(P.U.uB)gl.uniformMatrix4fv(P.U.uB.l,false,BM);if(P.U.uPal)gl.uniform4fv(P.U.uPal.l,BPAL);gl.uniform1f(P.U.uSk.l,1);drawMesh(P,bodyMesh(o.build||'m',o.sleeves!==false,hi,lod>1,o.pantsM===24),ID4);gl.uniform1f(P.U.uSk.l,0);
   const mesh=hi?lookHi(o):lookLo(o);if(mesh){drawMesh(P,mesh.torso,C);if(mesh.coat){const s2=Math.abs(Math.sin(A.cy*TURN))*B.go;drawMesh(P,mesh.coat,M4.mul(C,M4.mul(M4.trs(0,.08,0,0,-(sat?1.2:s2*.35)-B.lean*.6,0,1,1,1+s2*.3),shift(0,-.08,0))))}drawMesh(P,mesh.head,B.head)}}
  if(o.mask&&typeof drawMask==='function')drawMask(P,o,MDL?null:B.head,BM);
  if(lod<2&&Wm){if(B.shellAt){const M=Wm.slice(),p=B.shellAt;M[12]=p[0];M[13]=p[1]-.012;M[14]=p[2];drawMesh(P,shellMesh(),M)}if(B.magAt){const M=Wm.slice(),p=B.magAt;M[12]=p[0];M[13]=p[1]-.02;M[14]=p[2];drawMesh(P,magMesh(),M)}}
  if(Wm&&!dead){drawMesh(P,(lod>1?MB.wl:MB.w)[wn],Wm);const ac=(lod>1?MB.accl:MB.acc)[wn];if(ac){const rc=g?RAR[w.r||0].c:[.18,.75,.7];drawMesh(P,ac,Wm,[.16+rc[0]*.22,.16+rc[1]*.22,.17+rc[2]*.22])}} // rarity shows as a faint painted mark on the gun in hand; menu icons keep the full colour
- if(u.state==='glide'&&!dead)drawMesh(P,MB.glider,M4.mul(B.R,shift(0,3.4,0)),o.glider)};
+ // the glider hangs from the hands: its bar (1.95 m up in the mesh's place) is put where the two fists are, whatever the length of the arms
+ if(u.state==='glide'&&!dead){const M=M4.mul(B.R,shift(0,3.4,0)),bar=M4.pt(B.R,[0,1.95,0]),[a,b]=B.hand.map(h=>M4.pt(h,GLIDEGRIP));for(let c=0;c<3;c++)M[12+c]+=(a[c]+b[c])/2-bar[c];drawMesh(P,MB.glider,M,o.glider)}};
+const GLIDEGRIP=[0,-.092,.026]; // the middle of a closed fist, seen from the wrist

@@ -70,10 +70,10 @@ try {
   }
   assert.ok(spot, 'found open ground');
   await t('the server moves you from your input and ignores positions you claim', async () => {
-    const z0 = ua.z, x0 = ua.x;
-    a.send({ t: 'in', k: 1, yaw: 0, pitch: 0, x: 999, y: 999, hp: 999 }); await wait(500);
+    const z0 = ua.z, x0 = ua.x, t0 = S.t;
+    a.send({ t: 'in', k: 1, yaw: 0, pitch: 0, x: 999, y: 999, hp: 999 }); await until(() => ua.z > z0 + 1.5, 'walked forward'); // however long a busy computer takes
     a.send({ t: 'in', k: 0, yaw: 0, pitch: 0 }); await wait(400);
-    assert.ok(ua.z > z0 + 1, 'walked forward'); assert.ok(ua.z - z0 < 8, 'no faster than running');
+    assert.ok(ua.z - z0 < 9 * (S.t - t0) + .5, 'no faster than running');
     assert.ok(Math.abs(ua.x - x0) < 3 && ua.hp <= 100);
   });
   await t('the server says which input it is on, so clients can check their prediction', async () => {

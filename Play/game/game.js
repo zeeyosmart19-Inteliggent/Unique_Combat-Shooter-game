@@ -151,8 +151,10 @@ function pieceBox(kind,at){const[cx,cz,ax,lvl]=at,cell=at;
  if(kind===1||kind===5){const e=[[0,2],[2,0],[0,-2],[-2,0]][ax],h=kind===5?1.3:3;const x=cx+e[0],z=cz+e[1];return ax%2?{cell,x0:x-.12,x1:x+.12,z0:cz-2,z1:cz+2,y0:lvl,y1:lvl+h,t:0}:{cell,x0:cx-2,x1:cx+2,z0:z-.12,z1:z+.12,y0:lvl,y1:lvl+h,t:0}}
  if(kind===4)return{cell,x0:cx-2,x1:cx+2,z0:cz-2,z1:cz+2,y0:lvl,y1:lvl+1.5,t:2,ax:ax%2,k:.75,dir:ax};   // gable roof: the ridge runs across the way you face
  if(kind===2)return{cell,x0:cx-2,x1:cx+2,z0:cz-2,z1:cz+2,y0:lvl-.2,y1:lvl,t:0};return{cell,x0:cx-2,x1:cx+2,z0:cz-2,z1:cz+2,y0:lvl,y1:lvl+3,t:1,dir:ax}}
+// is there already such a piece in that place?
+const pieceAt=(kind,b)=>S.pieces.some(p=>p.kind===kind&&Math.abs(p.x0-b.x0)<.1&&Math.abs(p.z0-b.z0)<.1&&Math.abs(p.y0-b.y0)<.1);
 function place(u,kind,at){if(!(kind>=1&&kind<=5))return false;if(u.mats<BUILD.cost){if(u===S.p)toast('Not enough wood · hit trees with the pickaxe');return false}if(BUILD.maxOwn&&S.pieces.filter(q=>q.owner===u&&!q.dead).length>=BUILD.maxOwn){if(u===S.p)toast('You have built the most pieces allowed · take some down with T');return false}const b=at?pieceBox(kind,at):buildTarget(u,kind);
- if(S.pieces.some(p=>p.kind===kind&&Math.abs(p.x0-b.x0)<.1&&Math.abs(p.z0-b.z0)<.1&&Math.abs(p.y0-b.y0)<.1))return false;
+ if(pieceAt(kind,b))return false;
  // people standing in the way are simply pushed to one side of a new wall (pushOut)
  u.mats-=BUILD.cost;Object.assign(b,{piece:true,kind,max:kind===1?200:kind===5?160:150,born:S.t,owner:u});b.hp=b.max*.35;sAdd(b);S.pieces.push(b);
  AU.impact([(b.x0+b.x1)/2,b.y0+1,(b.z0+b.z1)/2],'wood');return true}
@@ -317,7 +319,7 @@ function burst(x,y,z,kind,n){const P=S.parts;for(let i=0;i<n;i++){let q;switch(k
  case'flash':q={v:[0,0,0],life:.05,size:.9,col:[1,.85,.5,1],add:1,g:0,drag:0};break;
  case'spark':q={v:[rnd(-4,4),rnd(1,5),rnd(-4,4)],life:rnd(.15,.35),size:.06,col:[1,.8,.4,1],add:1,g:12,drag:1};break;
  case'hit':q={v:[rnd(-2,2),rnd(0,3),rnd(-2,2)],life:rnd(.2,.4),size:.12,col:[.4,.9,1,1],add:1,g:4,drag:2};break;
- case'dust':q={v:[rnd(-2,2),rnd(.5,2.5),rnd(-2,2)],life:rnd(.4,.9),size:rnd(.3,.65),col:[.7,.63,.5,.26],add:0,g:-.3,drag:2.5};break;
+ case'dust':q={v:[rnd(-2,2),rnd(.5,2.5),rnd(-2,2)],life:rnd(.4,.9),size:rnd(.22,.45),col:[.7,.63,.5,.2],add:0,g:-.3,drag:2.5};break;
  case'chips':q={v:[rnd(-3,3),rnd(1,5),rnd(-3,3)],life:rnd(.5,1),size:.09,col:[.6,.44,.26,1],add:0,g:14,drag:.5};break;
  case'leaves':q={v:[rnd(-2,2),rnd(-1,1),rnd(-2,2)],life:rnd(1,2),size:.14,col:[.3,.5,.15,1],add:0,g:1.5,drag:2,p0:[rnd(-2,2),rnd(-1,2),rnd(-2,2)]};break;
  case'smoke':q={v:[rnd(-.2,.2)+.4,rnd(.8,1.4),rnd(-.2,.2)],life:rnd(3,5),size:rnd(.6,1.2),col:[.7,.7,.72,.25],add:0,g:0,drag:.2,grow:.5};break;

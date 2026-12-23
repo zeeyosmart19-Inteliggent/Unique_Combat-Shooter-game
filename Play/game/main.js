@@ -103,10 +103,13 @@ function updateCam(dt,t){let eye,fwd,fov=1.02;
  if(S&&S.shake>0&&!SET.reducedMotion){const k=S.shake*S.shake;eye=V3.add(eye,[rnd(-1,1)*k*.3,rnd(-1,1)*k*.3,rnd(-1,1)*k*.3]);fwd=V3.norm(V3.add(fwd,[rnd(-1,1)*k*.02,rnd(-1,1)*k*.02,rnd(-1,1)*k*.02]))}
  CAM.fov+= (fov-CAM.fov)*Math.min(1,dt*(fov<.3||CAM.fov<.3?30:12));CAM.eye=eye;CAM.fwd=fwd;if(S)S.camEye=eye}
 // ---------- loop
-function frame(now){const t=now/1000,dt=Math.min(.05,(now-lastT)/1000||.016);pace((now-lastT)/1000||.016);lastT=now;
+// a copy of the game in a window nobody is using draws rarely, so it does not take the graphics card from the one being played
+const IDLE={menu:200,play:100,drawn:0};
+function frame(now){const away=!document.hasFocus(),busy=S&&!S.over&&!paused;if(away&&!busy&&now-lastT<IDLE.menu){requestAnimationFrame(frame);return}
+ const t=now/1000,dt=Math.min(.05,(now-lastT)/1000||.016),draw=!away||!busy||now-IDLE.drawn>=IDLE.play;if(!away)pace((now-lastT)/1000||.016);lastT=now;
  try{pollPad(dt);MUSIC.tick(dt);if(S&&!S.over)step(dt);else if(S&&S.over){S.t+=dt;for(const q of S.parts)q.life-=dt}
   if(S&&S.p&&S.p.veh&&!S.over){const v=S.p.veh;AU.engine(true,Math.hypot(v.vx,v.vz),v.boost&&v.th>0,!!v.T.boat)}else AU.engine(false,0);
-  updateCam(dt,t);const VP=render(t,dt);if(S&&!$('hud').hidden)hud(VP);AU.ambient()}catch(e){console.error(e);$('err').textContent='Error: '+e.message;$('err').hidden=false}
+  updateCam(dt,t);if(draw){IDLE.drawn=now;const VP=render(t,dt);if(S&&!$('hud').hidden)hud(VP)}AU.ambient()}catch(e){console.error(e);$('err').textContent='Error: '+e.message;$('err').hidden=false}
  requestAnimationFrame(frame)}
 // ---------- input
 addEventListener('keydown',e=>{const k=canonKey(e.key.toLowerCase(),SET.keys);if(k===' '||k.startsWith('arrow')||k==='tab')e.preventDefault();if(e.repeat&&k!=='w'&&k!=='a'&&k!=='s'&&k!=='d')return;keys[k]=true;if(e.key==='Shift')keys.shift=true;if(!S||S.over)return;const p=S.p;

@@ -34,6 +34,17 @@ function rigSleeves(rig,dir,f,u,n){const end=[0,0],wrist=rig.ua+rig.fa,at=(i,s)=
  for(let i=0;i<n;i++){const s=side(i);if(s>=0)end[s]=Math.max(end[s],at(i,s))}
  const k=end.map(e=>e>rig.ua+.05&&e<wrist-.02?(wrist-.004-rig.ua)/(e-rig.ua):1);if(k[0]===1&&k[1]===1)return k;
  for(let i=0;i<n;i++){const s=side(i);if(s<0||k[s]===1)continue;const t=at(i,s)-rig.ua;if(t<=0)continue;const d=t*(k[s]-1);f[i*6]+=(s?-1:1)*d*dir[0];f[i*6+1]+=d*dir[1]}return k}
+/* Some characters were modelled with their elbows a little bent, so in the file the forearm leaves the straight line the game's arm lies on: the
+   sleeve ended up to 13 cm in front of the hand. The middle of the forearm is measured in slices, and each slice is moved back onto the line.
+   Nothing changes size. Pieces far outside the sleeve (a holster beside a hanging hand) are not arm at all and go to the leg. */
+const FORE={slice:.04,half:.095,min:6,edge:.105};
+function rigFore(rig,dir,f,u,n){return[0,1].map(s=>{const B=[];for(let i=0;i<n;i++){const b=u[i*24+23]>=128?u[i*24+21]:u[i*24+22];if((b!==2+s&&b!==4+s))continue;const ax=(s?-f[i*6]:f[i*6])-rig.sx,ay=f[i*6+1]-rig.sy,t=ax*dir[0]+ay*dir[1]-rig.ua,q=ax*dir[1]-ay*dir[0],k=Math.round(t/FORE.slice);if(k<0||Math.abs(q)>FORE.half)continue;(B[k]=B[k]||[]).push([q,f[i*6+2]-rig.sz])}
+  const mid=(v,j)=>{const a=v.map(p=>p[j]).sort((x,y)=>x-y),e=Math.floor(a.length*.06);return(a[e]+a[a.length-1-e])/2},C=[];B.forEach((v,k)=>{if(v&&v.length>=FORE.min)C.push([k*FORE.slice,mid(v,0),mid(v,1)])});return C})}
+const foreAt=(C,t)=>{if(C.length<2||t<=-.05)return[0,0];let i=1;while(i<C.length-1&&t>C[i][0])i++;const a=C[i-1],b=C[i],k=Math.max(0,Math.min(1.5,(t-a[0])/(b[0]-a[0]))),x=Math.max(0,Math.min(1,(t+.05)/.09)),w=x*x*(3-2*x);return[(a[1]+(b[1]-a[1])*k)*w,(a[2]+(b[2]-a[2])*k)*w]};
+function rigStraight(rig,dir,f,u,n,C){const i8=new Int8Array(u.buffer,u.byteOffset,n*24);for(let i=0;i<n;i++){const o=i*24,b0=u[o+21],b1=u[o+22],w=u[o+23]/255,big=w>=.5?b0:b1;if(big<2||big>5)continue;const s=big&1,ax=(s?-f[i*6]:f[i*6])-rig.sx,ay=f[i*6+1]-rig.sy,t=ax*dir[0]+ay*dir[1]-rig.ua;if(t<=-.05)continue;const q=ax*dir[1]-ay*dir[0],c=foreAt(C[s],t);
+   if(t>.04&&Math.hypot(q-c[0],f[i*6+2]-rig.sz-c[1])>FORE.edge&&q>c[0]){u[o+21]=u[o+22]=6+s;u[o+23]=255;continue} // not sleeve
+   const e=foreAt(C[s],t+.01),dq=(e[0]-c[0])/.01,dz=(e[1]-c[1])/.01,sx=s?-1:1,N=[i8[o+12]*sx,i8[o+13],i8[o+14]],nq=N[0]*dir[1]-N[1]*dir[0],k=nq*dq+N[2]*dz,M=[N[0]+dir[0]*k,N[1]+dir[1]*k,N[2]],l=Math.hypot(...M)/Math.max(1,Math.hypot(...N))||1;
+   f[i*6]-=sx*dir[1]*c[0];f[i*6+1]+=dir[0]*c[0];f[i*6+2]-=c[1];i8[o+12]=Math.round(sx*M[0]/l);i8[o+13]=Math.round(M[1]/l);i8[o+14]=Math.round(M[2]/l)}}
 // bind n vertices (f: their floats, u: the same memory as bytes; 24 bytes a vertex) to the skeleton above
 function rigBind(rig,skel,dir,f,u,n){const J=JOINTS,sm=(a,b,x)=>{const t=x<=a?0:x>=b?1:(x-a)/(b-a);return t*t*(3-2*t)},kn=rig.hy-rig.th,[nx,ny,nz]=skel.neck,R2=skel.headR**2,q8=v=>Math.round(Math.min(1,Math.max(0,v))*255);
  for(let i=0;i<n;i++){const o=i*24,x=f[i*6],y=f[i*6+1],z=f[i*6+2],b0=u[o+21],b1=u[o+22],w=u[o+23]/255,d=w>=.5?b0:b1;let a=0,b=0,k=1;
@@ -54,5 +65,5 @@ function rigBind(rig,skel,dir,f,u,n){const J=JOINTS,sm=(a,b,x)=>{const t=x<=a?0:
   u[o+21]=a;u[o+22]=b;u[o+23]=q8(k)}}
 // a freshly loaded character file: measure it on its lightest level, then bind every level; the measurements go into its rig
 function rigModel(def,ab,dir){const view=([off,n])=>[new Float32Array(ab,off,n*6),new Uint8Array(ab,off,n*24),n],[f,u,n]=view(def.lods[def.lods.length-1]);rigArms(def.rig,dir,f,u,n);
- const skel=rigMeasure(def,f,n,i=>u[i*24+23]>=128?u[i*24+21]:u[i*24+22]);for(const l of def.lods){const[F,U,N]=view(l);rigSleeves(def.rig,dir,F,U,N);rigBind(def.rig,skel,dir,F,U,N)}
+ const skel=rigMeasure(def,f,n,i=>u[i*24+23]>=128?u[i*24+21]:u[i*24+22]);for(const l of def.lods){const[F,U,N]=view(l);rigSleeves(def.rig,dir,F,U,N);if(!def._fore)def._fore=rigFore(def.rig,dir,F,U,N);rigStraight(def.rig,dir,F,U,N,def._fore);rigBind(def.rig,skel,dir,F,U,N)}
  def.rig.skel=skel;return skel}

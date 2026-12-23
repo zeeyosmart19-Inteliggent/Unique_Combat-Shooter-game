@@ -115,7 +115,7 @@ function drawDynamic(P,shadow,ctr,SR,t){if(typeof drawParked==='function')drawPa
  for(const u of S.units){if(u.state==='ship')continue;if(u.dead&&S.t-u.deathT>RAG.time)continue;const d=Math.hypot(u.x-e[0],u.z-e[2]);if(shadow?Math.hypot(u.x-ctr[0],u.z-ctr[2])>SR:d>380||(u.x-e[0])*CAM.fwd[0]+(u.y+1-e[1])*CAM.fwd[1]+(u.z-e[2])*CAM.fwd[2]<-3)continue;
   if(u===p&&!p.dead&&p.ads&&curGun(p)&&GUN[curGun(p).n].scope&&!p.air)continue;drawUnit(P,u,S.t,shadow?2:u===p||d<14?0:d<45?1:2)}
  for(const b of S.pieces){const far=Math.hypot(b.x0-e[0],b.z0-e[2]);if(shadow?far>120||Math.hypot(b.x0-ctr[0],b.z0-ctr[2])>SR+5:far>420||(b.x0-e[0])*CAM.fwd[0]+(b.y0-e[1])*CAM.fwd[1]+(b.z0-e[2])*CAM.fwd[2]<-7)continue;const age=S.t-b.born,sc=clamp(age/.35,.05,1);
-  const f=b.flash&&S.t-b.flash<.08?1.6:1,hp=b.hp/b.max,tint=[f*(.75+.25*hp),f*(.75+.25*hp),f*(.78+.22*hp)];drawMesh(P,pieceMesh(b.kind,b.ed,far>(shadow?16:38)),pieceM(b,sc),tint)}
+  const f=b.flash&&S.t-b.flash<.08?1.12:1,hp=b.hp/b.max,tint=[f*(.75+.25*hp),f*(.75+.25*hp),f*(.78+.22*hp)];drawMesh(P,pieceMesh(b.kind,b.ed,far>(shadow?16:38)),pieceM(b,sc),tint)}
  drawVehicles(P,shadow,ctr,SR,e);if(typeof drawBuildFx==='function')drawBuildFx(P,shadow);
  for(const c of S.crates){if(Math.abs(c.x-e[0])>150||Math.abs(c.z-e[2])>150)continue;if(shadow&&Math.hypot(c.x-ctr[0],c.z-ctr[2])>SR)continue;drawMesh(P,c.open?MB.crateOpen:MB.crate,M4.trs(c.x,c.y,c.z,c.yaw,0,0,1,1,1))}
  if(!shadow)for(const l of S.loot){if(Math.abs(l.x-e[0])>110||Math.abs(l.z-e[2])>110)continue;const it=l.it,y=l.y+(l.settled?.45+Math.sin(t*2+l.x)*.08:.2),M=M4.trs(l.x,y,l.z,t*1.2+l.z,0,0,1,1,1);
@@ -125,12 +125,20 @@ function drawDynamic(P,shadow,ctr,SR,t){if(typeof drawParked==='function')drawPa
  if(!shadow)for(const r of S.rockets){if(r.grenade){drawMesh(P,MB.grenP,M4.trs(r.p[0],r.p[1],r.p[2],r.rot,r.rot*.7,0,1,1,1));continue}const d=V3.norm(r.v),yaw=Math.atan2(d[0],d[2]),pit=-Math.asin(clamp(d[1],-1,1));drawMesh(P,MB.rocketP,M4.trs(r.p[0],r.p[1],r.p[2],yaw,pit,0,1,1,1))}
  if(S.ship&&!(typeof drawDropShip==='function'&&(shadow?!!SHIPM.mesh:drawDropShip(P,t)))){const sh=S.ship,yaw=Math.atan2(sh.dx,sh.dz),M=M4.trs(sh.x,sh.y+10,sh.z,yaw,0,0,1,1,1);drawMesh(P,MB.ship,M);for(const s of[-1,1])drawMesh(P,MB.prop,M4.mul(M,M4.trs(s*11,-4,-2.2,0,0,t*20*s,1,1,1)))}}
 function initRender(){const hf=gl.getExtension('EXT_color_buffer_float');gl.getExtension('OES_texture_float_linear');POST.on=!!hf;makeTextures(Q.hi?1024:512);makeLeaves(512);skyInit();grassInit()}
-// keeps the frame rate up by drawing fewer pixels when the graphics card falls behind (the final pass scales back up)
-const PACE={acc:0,n:0,good:0,cap:1};
-function pace(dt){if(!POST.on||document.hidden||dt>.5)return;PACE.acc+=dt;if(++PACE.n<24)return;const a=PACE.acc/PACE.n;PACE.acc=PACE.n=0;
- // still slow at the lowest resolution: drop ambient occlusion and light rays too; they come back once frames are quick again at full resolution
- if(a>.0195&&Q.res<=.56&&Q.hi&&POST.ao){PACE.cut=1;POST.ao=POST.rays=false}else if(PACE.cut&&Q.res>=1&&a<.0178){PACE.cut=0;POST.ao=POST.rays=true}
- if(a>.0195&&a<.5&&Q.res>.55){PACE.cap=Q.res;Q.res=Math.max(.55,Q.res*(a>.03?.8:.9));PACE.good=0}else if(a<.0178&&Q.res<1&&++PACE.good>(Q.res*1.08>=PACE.cap?40:6)){Q.res=Math.min(1,Q.res*1.06);PACE.good=0}}
+/* Keeps the frame rate up by drawing fewer pixels when the graphics card falls behind (the final pass scales back up).
+   Changing level costs a hitch and can be seen, so it settles: down when most frames are slow, up only after a long good stretch, and
+   each time a better level turns out too much it waits longer before trying again. The level is remembered for the next visit.
+   levels: share of the full resolution, edge smoothing samples, and whether soft shading and light rays are drawn */
+const PACE={levels:[[1,4,1],[.85,4,1],[.7,2,1],[.6,2,1],[.5,2,0]],i:0,frames:30,slow:.0205,good:.0178,wait:8,waitMax:240,again:20,hold:60,n:0,bad:0,acc:0,ok:0,upAt:-1e9,now:0,holdTo:0,top:0,cut:0};
+function paceSet(i,save=true){const L=PACE.levels[i];PACE.i=i;PACE.n=PACE.bad=PACE.acc=PACE.ok=0;Q.res=L[0];PACE.cut=L[2]?0:1;if(Q.hi){POST.ms=L[1];POST.ao=POST.rays=!!L[2]}if(save)try{localStorage.setItem('uc_pace',i)}catch(_){}}
+function paceLoad(){let i=0;try{i=+localStorage.getItem('uc_pace')}catch(_){}return Number.isInteger(i)&&i>=0&&i<PACE.levels.length?i:0}
+function pace(dt){if(!POST.on||document.hidden||dt>.5)return;const P=PACE,last=P.levels.length-1;P.now+=dt;P.acc+=dt;if(dt>P.slow)P.bad++;if(++P.n<P.frames)return;
+ const avg=P.acc/P.n,bad=P.bad/P.n,span=P.acc;P.n=P.bad=P.acc=0;if(P.now<P.holdTo)return;
+ if(bad>.5){P.ok=0;if(P.i===0)P.top=avg;
+  // fewer pixels did not help at all (a 30 Hz screen, power saving, or other programs hogging the computer): keep the better picture
+  if(P.i===last){if(P.top&&avg>P.top*.9){paceSet(2);P.holdTo=P.now+P.hold}return}
+  if(P.now-P.upAt<P.again)P.wait=Math.min(P.waitMax,P.wait*4);paceSet(Math.min(last,P.i+(avg>.03?2:1)));return}
+ if(bad<.1&&avg<P.good){P.ok+=span;if(P.i>0&&P.ok>=P.wait){P.upAt=P.now;paceSet(P.i-1)}}else P.ok=0}
 function render(t,dt){hiBudget=1;if(S&&typeof waterTick==='function')waterTick(Math.min(dt||.016,.1));if(S&&typeof buildFxTick==='function')buildFxTick(Math.min(dt||.016,.1));if(typeof dressQueue==='function')dressQueue();const OW=Math.max(1,Math.floor(cv.clientWidth*Q.scale)),OH=Math.max(1,Math.floor(cv.clientHeight*Q.scale)),rs=POST.on?Math.round(Q.res*20)/20:1,W=Math.max(1,Math.round(OW*rs)),H=Math.max(1,Math.round(OH*rs));if(cv.width!==OW||cv.height!==OH){cv.width=OW;cv.height=OH}if(POST.on)postSize(W,H);
  let nb=0;for(const c of chunks.values())if(c.dirty&&nb<2){buildChunk(c);nb++}
  const right=V3.norm(V3.cross(CAM.fwd,[0,1,0])),up=V3.cross(right,CAM.fwd),proj=M4.persp(CAM.fov,W/H,NEAR,FARZ),VP=M4.mul(proj,M4.look(CAM.eye,V3.add(CAM.eye,CAM.fwd))),R=S?S.ring:{x:0,z:0,r:1e5},stormV=[R.x,R.z,R.r];
@@ -155,7 +163,7 @@ function render(t,dt){hiBudget=1;if(S&&typeof waterTick==='function')waterTick(M
  // window glass, far to near; rooms behind it are already drawn, and the sun shines through it into them
  use(PM);setU(PM,'uGlass',1);gl.depthMask(false);for(let i=vis.length-1;i>=0;i--)if(vis[i].glass&&vis[i]._d<420*420)drawMesh(PM,vis[i].glass,ID4);gl.depthMask(true);setU(PM,'uGlass',0);
  if(S){// build preview
-  if(playing&&S.build&&S.p.state==='ground'&&!S.p.dead){use(PM);setU(PM,'uAlpha',.42);gl.depthMask(false);const ok=S.p.mats>=BUILD.cost?[.6,1.6,2.2]:[2.2,.6,.6];for(const[k,at]of(typeof buildPlan==='function'?buildPlan(S.p,S.build):[[S.build,buildTarget(S.p,S.build).cell]])){const b=pieceBox(k,at.slice());b.kind=k;drawMesh(PM,pieceMesh(k),pieceM(b,1),ok)}gl.depthMask(true);setU(PM,'uAlpha',1)}
+  if(playing&&S.build&&S.p.state==='ground'&&!S.p.dead){use(PM);setU(PM,'uAlpha',.42);gl.depthMask(false);const ok=S.p.mats>=BUILD.cost?[.6,1.6,2.2]:[2.2,.6,.6];for(const[k,at]of(typeof buildPlan==='function'?buildPlan(S.p,S.build):[[S.build,buildTarget(S.p,S.build).cell]])){const b=pieceBox(k,at.slice());if(pieceAt(k,b))continue;b.kind=k;drawMesh(PM,pieceMesh(k),pieceM(b,1),ok)}gl.depthMask(true);setU(PM,'uAlpha',1)}
   if(typeof drawVehGlass==='function'&&S.vehicles){use(PM);setU(PM,'uAlpha',.3);gl.depthMask(false);drawVehGlass(PM,CAM.eye);setU(PM,'uAlpha',1)}
   gl.depthMask(false);
   // particles: soft (alpha) then glowing (additive)

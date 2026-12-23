@@ -99,7 +99,7 @@ function initActors(){buildGuns();if(typeof buildVehicles==='function')buildVehi
    m.quad(p(a0,-ch/2),p(a1,-ch/2),p(a1,ch/2),p(a0,ch/2),c,11);m.quad(p(a0,-ch/2),p(a0,ch/2),p(a1,ch/2),p(a1,-ch/2),c,11)}
   for(let i=0;i<=n;i+=3){const a=(i/n-.5)*2.2;m.add(pCyl(6),segM([Math.sin(a)*R,Math.cos(a)*R*.55+.02,-ch/2],[Math.sin(a)*R,Math.cos(a)*R*.55+.02,ch/2],.02),[.2,.2,.22],9)}
   for(const s of[-1,1])for(const z of[-.6,.6])m.add(pCyl(4),segM([s*.3,-1.45,0],[s*1.4,.75,z],.008),[.1,.1,.1],0);m.add(pCyl(8),segM([-.4,-1.45,0],[.4,-1.45,0],.02),[.2,.2,.22],9)});
- const BW=[.66,.5,.32],BF=[.42,.3,.2];
+ const BW=[.5,.37,.23],BF=[.36,.26,.17];
  MB.wall=meshOf(m=>{m.box(-1.95,.1,-.08,1.95,2.9,.08,BW,2,0);m.box(-2,0,-.12,-1.8,3,.12,BF,5,0);m.box(1.8,0,-.12,2,3,.12,BF,5,0);m.box(-2,0,-.12,2,.18,.12,BF,5,0);m.box(-2,2.82,-.12,2,3,.12,BF,5,0);m.add(pCube(),M4.trs(0,1.5,0,0,0,Math.atan2(2.8,3.7),.14,4.6,.2),BF,5)});
  MB.floor=meshOf(m=>{m.box(-1.95,-.16,-1.95,1.95,0,1.95,BW,2,0);for(const s of[-1,1]){m.box(-2,-.2,s*1.95-.06,2,.02,s*1.95+.06,BF,5,0);m.box(s*1.95-.06,-.2,-2,s*1.95+.06,.02,2,BF,5,0)}});
  MB.ramp=meshOf(m=>{const a=Math.atan2(3,4);m.add(pCube(),M4.trs(0,1.5-.08,0,0,-a,0,3.9,.16,5),BW,2);for(const s of[-1,1])m.add(pCube(),M4.trs(s*1.95,1.5-.1,0,0,-a,0,.14,.22,5),BF,5);

@@ -22,11 +22,14 @@ function drawModelBody(P,o,lod,BM){const L=MDL.mesh[o.model.id][Math.min(2,lod)]
  if(tex){gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,MDL.tex[o.model.id]);gl.activeTexture(gl.TEXTURE0);gl.bindBuffer(gl.ARRAY_BUFFER,L.t);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.UNSIGNED_SHORT,true,4,0)}
  // double-sided: simplified meshes have some triangles wound the other way, and thin parts (straps, cloth) are single sheets
  gl.uniform1f(P.U.uSk.l,tex?2:3);const cull=gl.isEnabled(gl.CULL_FACE);if(cull)gl.disable(gl.CULL_FACE);drawMesh(P,L,ID4);if(cull)gl.enable(gl.CULL_FACE);gl.uniform1f(P.U.uSk.l,0);if(tex)gl.disableVertexAttribArray(loc)}
+// A triangle whose corners have different material numbers is drawn with every number in between, which are other materials (glowing lines, wood).
+// So a mask is cloth all over, except triangles that are mostly hard parts.
+function maskMaterials(u,n){for(let i=0;i+2<n;i+=3){let hard=0;for(let k=0;k<3;k++)if(u[(i+k)*24+20]===32)hard++;for(let k=0;k<3;k++)u[(i+k)*24+20]=hard>1?32:27}}
 // masks: one file for all of them, made in the head space of skins/human.js
 function maskMeshes(){if(MDL.masks!==undefined)return MDL.masks;MDL.masks=null;
- fetch('skins/models/masks.bin').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer()}).then(ab=>{const M={};for(const m of MASKS){const[off,n]=m.lod;const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Uint8Array(ab,off,n*24),gl.STATIC_DRAW);M[m.id]={b,n}}MDL.masks=M})
+ fetch('skins/models/masks.bin').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer()}).then(ab=>{const M={};for(const m of MASKS){const[off,n]=m.lod;maskMaterials(new Uint8Array(ab,off,n*24),n);const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Uint8Array(ab,off,n*24),gl.STATIC_DRAW);M[m.id]={b,n}}MDL.masks=M})
   .catch(e=>{console.warn('masks did not load:',e.message);MDL.masks=false});return null}
-const MASK_FIT={eyes:.125,skull:[0,.045,-.012],bare:.2,face:[.9,1.1],head:[.9,1.3]}; // bare: the width of the game's own head; a converted head (hair, helmet) wider than it scales the mask, within these limits // a converted head: eyes this far below the top of the head; the mask's skull centre goes there
+const MASK_FIT={eyes:.125,skull:[0,.045,-.012],bare:.2,face:[.9,1.1],head:[.9,1.14],inside:{monkey:.5,shemagh:.36}}; // inside: under a mask that covers the whole head, the head (with its helmet) is drawn this much smaller, so nothing sticks out; // bare: the width of the game's own head; a converted head (hair, helmet) wider than it scales the mask, within these limits // a converted head: eyes this far below the top of the head; the mask's skull centre goes there
 function drawMask(P,o,headM,BM){const M=maskMeshes();if(!M)return;const m=M[o.mask];if(!m)return;let W=headM;
  if(!W){if(!o.model)return;const h=o.model.head,B=Array.from(BM.subarray(BONE.head*16,BONE.head*16+16)),s=MASK_FIT.skull;const fit=(MASKS.find(x=>x.id===o.mask)||{}).fit==='head'?MASK_FIT.head:MASK_FIT.face,k=Math.min(fit[1],Math.max(fit[0],h.w/MASK_FIT.bare));
   W=M4.mul(B,M4.mul(M4.trs(0,h.top-MASK_FIT.eyes-s[1]+.045,h.c[2]-s[2],0,0,0,1,1,1),M4.mul(M4.trs(s[0],s[1],s[2],0,0,0,k,k,k),M4.trs(-s[0],-s[1],-s[2],0,0,0,1,1,1))))}

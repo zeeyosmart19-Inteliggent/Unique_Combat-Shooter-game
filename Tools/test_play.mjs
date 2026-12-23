@@ -7,6 +7,10 @@ assert.ok(scripts.length > 10, 'page loads its scripts');
 for (const s of scripts) new vm.Script(fs.readFileSync(path.join(play, s), 'utf8'), { filename: s });
 // classic scripts share one global scope, so a name declared twice stops the second file from loading
 new vm.Script(scripts.map(s => fs.readFileSync(path.join(play, s), 'utf8').replace(/^'use strict';/, '')).join('\n;\n'), { filename: 'all-scripts' });
+// two functions with one name load without an error, and the later one silently replaces the other (this once muted footsteps)
+{ const seen = new Map(), twice = [];
+  for (const s of scripts) for (const [, f] of fs.readFileSync(path.join(play, s), 'utf8').matchAll(/^(?:async )?function (\w+)/gm)) { if (seen.has(f) && s !== 'game/gunmodels.js' /* swaps in the detailed guns on purpose */) twice.push(`${f} in ${seen.get(f)} and ${s}`); seen.set(f, s); }
+  assert.deepEqual(twice, []); }
 const ctx = vm.createContext({});
 vm.runInContext(fs.readFileSync(path.join(play, 'game/config.js'), 'utf8') +
   ';this.api={validateConfig,cleanSettings,canonKey,applyMatch,dailyQuests,DEFAULTS,MODES,LIGHTING}', ctx);
@@ -178,6 +182,30 @@ t('build pieces: every edited shape is made of boxes inside the piece, with a re
     for (let s = 1; s <= E.pieceStates(b); s++) { const n = s % E.pieceStates(b); assert.ok(E.setPiece(b, n)); assert.equal(E.pieceState(b), n); assert.ok(!b.dead && solids.size >= 1); const vol = q => (q.x1 - q.x0) * (q.y1 - q.y0) * (q.z1 - q.z0), full = 4 * h * (kind === 2 ? 4 : .24); let v = 0;
       for (const q of solids) { v += vol(q); for (const a of 'xyz') assert.ok(q[a + 0] >= b[a + 0] - 1e-9 && q[a + 1] <= b[a + 1] + 1e-9, 'inside'); } if (n) assert.ok(v < full - .01, 'something is open'); else assert.ok(Math.abs(v - full) < 1e-6, 'whole again'); }
     assert.equal(E.setPiece(b, 99), false); assert.equal(E.setPiece(b, 1.5), false); c.sDel(b); assert.equal(solids.size, 0, 'nothing invisible left behind'); }
+});
+t('the picture level settles instead of going up and down', () => {
+  const src = fs.readFileSync(path.join(play, 'game/render.js'), 'utf8'), a = src.indexOf('const PACE={'), b = src.indexOf('function render(t,dt)');
+  const sim = (cost, secs = 180) => {
+    const c = vm.createContext({ document: { hidden: false }, localStorage: { setItem() {}, getItem: () => null } });
+    vm.runInContext('const Q={res:1,hi:true},POST={on:true,ms:4,ao:true,rays:true};' + src.slice(a, b) + ';this.go=(cost,secs)=>{const ch=[];let ms=0,i=0;while(ms<secs*1000){const d=Math.max(1,Math.ceil(cost(Q.res,ms)*60-.02))/60;ms+=d*1000;pace(d);if(PACE.i!==i){i=PACE.i;ch.push(ms/1000)}}return{ch,res:Q.res}}', c);
+    return c.go(cost, secs);
+  };
+  const near = sim(r => .006 + .0125 * r * r); assert.ok(near.ch.length <= 10, near.ch.length + ' changes in 3 minutes'); assert.ok(near.ch.filter(s => s > 60).length <= 3, 'settled after a minute');
+  assert.equal(sim(() => .012).ch.length, 0, 'a quick computer keeps the full picture');
+  assert.equal(sim(r => .004 + .03 * r * r).res <= .7, true, 'a slow one gets fewer pixels');
+  assert.ok(sim(() => .032).res >= .7, 'when fewer pixels do not help, the picture stays sharp');
+});
+t('every sleeve ends at the hand, and mask triangles have one material', () => {
+  const d = path.join(play, 'skins/models'), rd = f => { const b = fs.readFileSync(path.join(d, f)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
+  const cat = JSON.parse(fs.readFileSync(path.join(d, 'catalog.json'), 'utf8')), ms = fs.readFileSync(path.join(play, 'skins/models.js'), 'utf8'), a = ms.indexOf('function maskMaterials');
+  const c = vm.createContext({}); vm.runInContext(fs.readFileSync(path.join(play, 'skins/rig.js'), 'utf8') + ms.slice(a, ms.indexOf('\n', a)) + ';this.X={rigModel,rigFore,maskMaterials}', c);
+  const hs = fs.readFileSync(path.join(play, 'skins/human.js'), 'utf8').match(/dir:\[([^\]]+)\]/), dir = vm.runInNewContext('[' + hs[1] + ']');
+  for (const def of cat.skins) { const ab = rd(def.file); c.X.rigModel(def, ab, dir);
+    const [off, n] = def.lods[0], f = new Float32Array(ab, off, n * 6), u = new Uint8Array(ab, off, n * 24), rig = def.rig;
+    for (const s of [0, 1]) { const Q = [], Z = []; for (let i = 0; i < n; i++) { if (u[i * 24 + 21] !== 4 + s || u[i * 24 + 23] < 250) continue; const x = (s ? -f[i * 6] : f[i * 6]) - rig.sx, y = f[i * 6 + 1] - rig.sy, tt = x * dir[0] + y * dir[1] - rig.ua; if (tt < rig.fa - .06) continue; Q.push(x * dir[1] - y * dir[0]); Z.push(f[i * 6 + 2] - rig.sz); }
+      const mid = v => { v.sort((p, q) => p - q); return (v[Math.floor(v.length * .1)] + v[Math.floor(v.length * .9)]) / 2; };
+      assert.ok(Q.length > 5, def.id + ' has a cuff'); assert.ok(Math.hypot(mid(Q), mid(Z)) < .035, def.id + ' cuff ' + s + ' is ' + Math.hypot(mid(Q), mid(Z)).toFixed(3) + ' m from the hand'); } }
+  const mb = rd('masks.bin'); for (const m of cat.masks) { const [off, n] = m.lod, u = new Uint8Array(mb, off, n * 24); c.X.maskMaterials(u, n); for (let i = 0; i + 2 < n; i += 3) assert.ok(u[i * 24 + 20] === u[(i + 1) * 24 + 20] && u[i * 24 + 20] === u[(i + 2) * 24 + 20], m.id); }
 });
 t('motion clips are complete and healthy', () => {
   const d = path.join(play, 'skins/anim'), M = JSON.parse(fs.readFileSync(path.join(d, 'clips.json'), 'utf8')), b = fs.readFileSync(path.join(d, 'clips.bin')), D = new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); let end = 0;

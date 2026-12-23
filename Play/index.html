@@ -47,7 +47,7 @@ html,body{margin:0;height:100%;background:#0B1622;color:#F4F1EA;font:15px "Aveni
 .slot svg{position:absolute;left:12px;top:16px;width:52px;height:36px;fill:var(--r)}
 .slot .k{position:absolute;left:6px;top:3px;font:700 10px system-ui;opacity:.6}.slot .nm{position:absolute;left:0;right:0;bottom:7px;text-align:center;font:700 10px system-ui}
 .slot .am{position:absolute;right:6px;top:3px;font:800 italic 12px system-ui}
-#build{display:flex;gap:6px;align-items:center}#build span{background:#0B1622b8;padding:6px 12px;border-radius:6px;font-weight:700}#build span.on{background:#2FD6C3;color:#0B1622}#build em{opacity:.8;font-size:12px}
+#build{display:flex;gap:6px;align-items:center}#build span{background:#0B1622b8;padding:6px 12px;border-radius:6px;font-weight:700}#build span.on{background:#2FD6C3;color:#0B1622}#build{position:relative;justify-content:center}#build em{position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);white-space:nowrap;background:#0B1622b0;border-radius:5px;padding:3px 10px;font-size:12px}
 #toast{position:absolute;left:50%;top:62%;transform:translateX(-50%);font:700 16px system-ui;opacity:0;transition:opacity .3s}
 #big{position:absolute;left:50%;top:22%;transform:translateX(-50%);font:900 italic 34px system-ui;letter-spacing:.04em;opacity:0;transition:opacity .4s;white-space:nowrap;color:#fff;text-shadow:0 3px 12px #000}
 #msg{position:absolute;left:50%;top:30%;transform:translateX(-50%);font:700 18px system-ui;background:#0B1622a8;padding:8px 16px;border-radius:8px;opacity:0;transition:opacity .3s}
@@ -103,10 +103,10 @@ button.buy{font:900 italic 13px system-ui;padding:10px 12px;box-shadow:none;marg
 #pause{position:fixed;inset:0;z-index:6;background:#0B1622e8;padding:6vh 7vw;overflow:auto}#pause h2{font:900 italic 40px system-ui;margin:0 0 16px}
 #marks span{position:absolute;transform:translate(-50%,-100%);font:700 12px system-ui;white-space:nowrap}
 #marks .ntag{color:#ffb36b;font-size:14px;text-shadow:0 1px 3px #000,0 0 2px #000}#marks .ntag small{font-size:11px;color:#fff}
-#dirhit{position:absolute;left:50%;top:50%;width:0;height:0;opacity:0}#dirhit i{position:absolute;left:-40px;top:-140px;width:80px;height:14px;background:#ff3b30;border-radius:80px 80px 0 0;filter:blur(1px)}
-#caps{position:absolute;left:50%;bottom:205px;transform:translateX(-50%);text-align:center;font:700 12px system-ui}#caps div{background:#0B1622c0;border-radius:4px;padding:2px 8px;margin-top:2px}
+#dirhit{position:absolute;left:50%;top:50%;width:0;height:0;opacity:0}#dirhit i{position:absolute;left:-30px;top:-132px;width:60px;height:16px;border-top:4px solid #ff3b30;border-radius:50%;filter:drop-shadow(0 0 3px #0008)}
+#caps{position:absolute;left:50%;bottom:228px;transform:translateX(-50%);text-align:center;font:700 12px system-ui}#caps div{background:#0B1622c0;border-radius:4px;padding:2px 8px;margin-top:2px}
 #team{position:absolute;left:18px;top:45%;font:700 12px system-ui}#team .mate{background:#0B1622b0;border-radius:5px;padding:4px 8px;margin-top:4px;min-width:150px}#team .mate i{display:block;height:4px;background:#0008;margin-top:3px}#team .mate i b{display:block;height:100%;background:#5be08a}#team .down i b{background:#ff7a3d}#team .out{opacity:.5}
-#team .score{position:fixed;left:50%;top:62px;transform:translateX(-50%);text-align:center;font:900 italic 22px system-ui;white-space:nowrap}#team .score small{display:block;font:600 12px system-ui;opacity:.85}
+#team .score{position:fixed;left:50%;top:62px;transform:translateX(-50%);text-align:center;font:900 italic 20px system-ui;white-space:nowrap;background:#0B162299;border-radius:7px;padding:4px 14px}#team .score small{display:block;font:600 12px system-ui;opacity:.85}
 .calm *{transition:none!important}
 #online{max-width:620px;margin:0 0 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px}#online h3,#online p,#online .who{width:100%;margin:0}#online input{background:#0B1622c0;color:inherit;border:1px solid #fff4;border-radius:5px;padding:7px 9px}#online input[type=number]{width:64px}#online .who span{display:inline-block;background:#fff2;border-radius:5px;padding:3px 9px;margin:0 6px 4px 0}
 .board{border-collapse:collapse;font-size:14px;margin:8px 0}.board td,.board th{padding:3px 16px 3px 0;text-align:left}

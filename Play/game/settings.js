@@ -8,7 +8,7 @@ function saveSettings(){localStorage.setItem(SET_KEY,JSON.stringify(SET));applyS
 function applySettings(){Q.sens=SET.sens;AU.volume();setLight(LIGHTING[SET.light]);
  RAR.forEach((r,i)=>r.c=(SET.colorblind?RAR_CB:RAR_NORMAL)[i]||r.c);
  // Ultra: full Retina resolution (up to 2x) and a 3072 shadow map; High: 1.5x and 2048; Fast: 1x and 1024. The frame pacer still lowers resolution when frames get slow.
- const qt=SET.quality,hi=qt!=='fast';if(Q.tier!==qt){Q.tier=qt;Q.hi=hi;Q.ultra=qt==='ultra';Q.scale=Math.min(devicePixelRatio||1,qt==='ultra'?2:qt==='high'?1.5:1);POST.ms=hi?4:2;POST.ao=POST.rays=hi;makeShadow(qt==='ultra'?3072:hi?2048:1024);if(TEXRES)makeTextures(hi?1024:512)}
+ const qt=SET.quality,hi=qt!=='fast';if(Q.tier!==qt){Q.tier=qt;Q.hi=hi;Q.ultra=qt==='ultra';Q.scale=Math.min(devicePixelRatio||1,qt==='ultra'?2:qt==='high'?1.5:1);POST.ms=hi?4:2;POST.ao=POST.rays=hi;makeShadow(qt==='ultra'?3072:hi?2048:1024);PACE.wait=8;PACE.top=0;paceSet(Q.paced?0:paceLoad(),!!Q.paced);Q.paced=true;if(TEXRES)makeTextures(hi?1024:512)}
  for(const id of['vit','right','tr','feed','compass','hdg','prompt','msg','toast','big','chan','veh','caps','team'])if($(id))$(id).style.zoom=SET.uiScale;
  $('dmg').style.display=SET.damageNumbers?'':'none';$('hurt').style.filter=$('storm').style.filter=`opacity(${SET.flash})`;
  document.body.classList.toggle('calm',SET.reducedMotion);if($('qual'))$('qual').textContent='Graphics: '+({ultra:'Ultra',high:'High'}[SET.quality]||'Fast')}

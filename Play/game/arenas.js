@@ -37,14 +37,14 @@ const pointsOf=u=>isOwn('gungame')?(u.lvl||0):u.kills;
 const rankOf=u=>1+S.units.filter(o=>o!==u&&pointsOf(o)>pointsOf(u)).length;
 const leaderOf=()=>S.units.reduce((a,b)=>pointsOf(b)>pointsOf(a)?b:a);
 function finish(win){S.p.place=win?1:Math.max(2,S.p.team?2:rankOf(S.p));decide(win)}
-function ownStep(){const M=S.mode,p=S.p,A=S.arena,left=M.limit?M.limit-S.t:1;
+function ownRules(){const M=S.mode,p=S.p,A=S.arena,left=M.limit?M.limit-S.t:1;
  if(A)for(const u of S.units){if(u.dead)continue;const dx=u.x-A.x,dz=u.z-A.z,d=Math.hypot(dx,dz),m=A.r-ARENA.edge;if(d>m){u.x=A.x+dx/d*m;u.z=A.z+dz/d*m;if(!u.air)u.y=heightAt(u.x,u.z,u.y)}}
  if(M.own==='ffa'||M.own==='gungame'){const L=leaderOf(),goal=M.own==='gungame'?LADDER.length:M.goal;if(pointsOf(L)>=goal||left<=0)finish(rankOf(p)===1&&pointsOf(p)>0)}
  else if(M.own==='duel'){const R=S.round,alive=[1,2].map(t=>S.units.some(u=>u.team===t&&!u.dead));
   if(!R.over){if(alive[0]&&alive[1]&&S.t-R.at<ARENA.duelRound)return;R.over=S.t;const w=alive[0]===alive[1]?-1:alive[0]?0:1;if(w>=0)S.score[w]++;showBig(w<0?'DRAW':w===0?'ROUND WON':'ROUND LOST');if(w>=0&&S.score[w]>=M.goal)finish(w===0)}
   else if(S.t-R.over>ARENA.duelPause)newRound()}
  else if(M.own==='infect'){const n=S.units.filter(u=>!u.zombie).length;if(!n)finish(p.zombie&&p.kills>0);else if(left<=0)finish(!p.zombie)}}
-const _stepOwn=step;step=function(dt){if(paused)return;_stepOwn(dt);if(S&&!S.over&&S.mode&&S.mode.own)ownStep()};
+const _stepOwn=step;step=function(dt){if(paused)return;_stepOwn(dt);if(S&&!S.over&&S.mode&&S.mode.own)ownRules()};
 const _killOwn=kill;kill=function(u,by,wn){const was=u.dead;_killOwn(u,by,wn);if(was||!u.dead||!S.mode||!S.mode.own)return;
  if(u.reT&&S.mode.wait)u.reT=S.t+S.mode.wait;
  if(isOwn('gungame')&&by&&by!==u&&!S.over){by.lvl=(by.lvl||0)+1;by.burstQ=0;by.rl=0;if(by.lvl<LADDER.length){by.slots=kitOf(by);by.cur=by.slots.length-1;if(by===S.p){const n=LADDER[by.lvl];toast(`Weapon ${by.lvl+1} of ${LADDER.length}: ${GUN[n]?GUN[n].name:'Pickaxe'}`)}}}
