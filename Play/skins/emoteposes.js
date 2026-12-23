@@ -40,6 +40,7 @@ const EPOSE={
  ease(s){const b=Math.sin(s*1.6),w=Math.tanh(Math.sin(s*.5)*2);return{hip:[.03*w,-.006,0],pel:[.03*w,0,.05*w],ch:[-.04*w,.01-.01*b,-.03*w],hd:[.2*Math.sin(s*.37),-.02+.03*Math.sin(s*.6),.02*w],R:[-.27,-.05+.004*b,.05+.012*w],L:[.27,-.05+.004*b,.05-.012*w]}},
  hips(s){const b=Math.sin(s*1.6),R=[-.235,.07+.003*b,.07];return{hip:[-.03,-.004,0],pel:[0,0,-.045],ch:[.05,-.02-.01*b,.03],hd:[.12*Math.sin(s*.5),-.03,-.02],R,L:flipX(R),RF:[.5,-.65,.55],LF:[-.5,-.65,.55],RP:[.8,.1,-.5],LP:[-.8,.1,-.5],eR:[-1,-.05,-.4],eL:[1,-.05,-.4],ft:[[.17,.06,0,.35,0],[-.15,-.03,0,-.25,0]]}}};
 EPOSE.sit.ease=EPOSE.drill.ease=.6;
+EPOSE.house=EPOSE.flip=s=>EPOSE.ease(0); // only what is under the recorded motion while it fades in and out
 /* The pose for this moment, or null. A.ew: how much of it shows (0 the normal stance, 1 all emote). One emote runs over into the next through A.emP. */
 function emotePose(u,A,rg,t){const e=u.emo,dt=A.dt||0;if(e&&A.emo!==e&&EPOSE[e.id]){A.emP=A.ew>.02?A.emQ:null;A.emo=e;A.emT=t;A.eb=0;A.hOff=A.B&&A.B.hand[0]?1:0;A.emB=-1}
  if(!e&&A.emOn)A.swc=1;A.emOn=!!e;if(!A.emo)return null;const D=EPOSE[A.emo.id];A.ew=clamp((A.ew||0)+(e?dt/(D.ease||.24):-dt/.24),0,1);if(!(A.ew>0)){if(!e)A.emo=null;return null}

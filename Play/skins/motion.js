@@ -6,7 +6,7 @@
    Angles are radians, lengths metres. In a person's own frame +x is their left, +y up, +z forward. The bones are listed in skins/rig.js. */
 const MOVE={ // by ground speed (m/s), blended by moveAt()
  v:     [0,   1.5,  3.5,  6,    8.2],
- rate:  [.8,  1.02, 1.62, 1.95, 2.22], // strides (two steps) a second
+ rate:  [.8,  1.02, 1.62, 1.88, 2.12], // strides (two steps) a second
  down:  [.66, .62,  .46,  .31,  .255], // share of a stride each foot is on the ground: walking overlaps, running leaves both feet in the air
  ahead: [.46, .42,  .4,   .36,  .33],  // share of the foot's travel under the body that is in front of the hips
  lift:  [.035,.05,  .15,  .27,  .35],  // height of the passing foot
@@ -43,7 +43,7 @@ let MAG_MESH=null;const magMesh=()=>MAG_MESH||(MAG_MESH=meshOf(m=>{m.add(pRBox(.
 
 // ---------- state: what a person was doing a moment ago (kept in u.anim), moved on once per frame
 let FLATFLOOR=false; // pictures for the menu are taken on a flat floor, not on the island
-const footAt=(x,z,py)=>{if(FLATFLOOR)return py;const g=typeof heightAt==='function'?heightAt(x,z,py-.3):py;return clamp(g,py-.36,py+.46)};
+const footAt=(x,z,py)=>{if(FLATFLOOR)return py;const g=typeof heightAt==='function'?heightAt(x,z,py-.3):py;return clamp(g,py-.6,py+.5)};
 // where a foot rests when standing: [side, ahead, yaw] in the person's frame. With a gun the left foot is forward and the right one turned out.
 function stanceOf(s,cr,gun,rg){return gun?(s>0?[rg.hx+.03+cr*.05,.12+.1*cr,.08]:[-rg.hx-.055-cr*.06,-.13-.12*cr,-.42]):[s*(rg.hx+.024+cr*.06),s*(.03+.2*cr),s*.17]}
 function moveReset(u,A,rg,t,yaw,gun){const c=Math.cos(yaw),s=Math.sin(yaw);Object.assign(A,{tt:t,wx:u.mvx||u.vx||0,wz:u.mvz||u.vz||0,cr:u.crouch?1:0,ad:0,run:0,yr:0,ly:yaw,hy:0,ax:0,az:0,mode:'stand',back:false,still:0,airK:0,wasAir:0,py:u.y,oy:0,pd:0,mv:[0,1],
@@ -61,7 +61,7 @@ function moveStep(u,A,rg,t){const sat=!!u.veh,st=u.state,onG=st==='ground'&&!u.a
  E('sl',onG&&!u.down&&(u.slideT>0||u.crouch&&sp>5.6)?1:0,u.slideT>0?14:9);E('dn',u.down?1:0,7);E('sm',u.swim&&onG?1:0,6);
  A.ex=clamp(A.ex+(sp>7?dt/7:-dt/9),0,1);A.bp+=dt*lerp(POISE.breath[0],POISE.breath[1],A.ex);
  // steps and kerbs: the body glides up them instead of jumping
- const up=u.y-A.py;if(onG&&!A.wasAir&&Math.abs(up)>.1&&Math.abs(up)<.8&&Math.abs(up)>sp*dt*1.4)A.oy-=up;A.oy*=Math.exp(-dt*11);
+ const up=u.y-A.py,bare=onG&&typeof ground==='function'&&Math.abs(u.y-ground(u.x,u.z))<.02,hill=bare&&A.bare;A.bare=bare; /* a hillside is no step */if(onG&&!hill&&!A.wasAir&&Math.abs(up)>.1&&Math.abs(up)<.8&&Math.abs(up)>sp*dt*1.4)A.oy-=up;A.oy*=Math.exp(-dt*11);
  const vy=clamp(up/dt,-30,20);A.py=u.y;E('vy',vy,14);const flying=!onG&&!sat;if(flying)A.vyl=A.vy;
  // landing drives the hips down into bent knees, harder after a longer fall
  if(onG&&A.wasAir){const k=clamp(-(A.vyl||0)/11,.18,1.25);A.hsv-=k*POISE.landing[2]*60;A.land=1;A.landK=k;if(sp>.6){A.mode='go';const G=moveAt(sp);A.cy=Math.floor(A.cy)+.03;A.F[1].sw=3;const f=A.F[0],h=A.hy+yaw;f.x=u.x+A.wx/sp*G.F+Math.cos(h)*rg.hx*G.wide;f.z=u.z+A.wz/sp*G.F-Math.sin(h)*rg.hx*G.wide;f.y=footAt(f.x,f.z,u.y);f.yaw=h;f.sw=0}
@@ -90,11 +90,11 @@ function feetStep(u,A,rg,t,dt,yaw,gun){const sp=A.sp,c=Math.cos(yaw),s=Math.sin(
   const q=A.back?angWrap(th+Math.PI):th;A.hy+=(clamp(q*POISE.turn,-POISE.twist[0],gun?POISE.twist[1]:POISE.twist[0])-A.hy)*(1-Math.exp(-dt*10));const hw=yaw+A.hy,hx=Math.cos(hw),hz=-Math.sin(hw),fy=hw+(q-A.hy)*.45;A.cy+=G.rate*dt;
   A.F.forEach((f,i)=>{const ph=A.cy+(i?.5:0),n=Math.floor(ph),p=ph-n,ex=d[0]*G.F+hx*f.s*rg.hx*G.wide,ez=d[1]*G.F+hz*f.s*rg.hx*G.wide;
    if(f.sw!==1){const rx=f.x-u.x,rz=f.z-u.z,far=-(rx*d[0]+rz*d[1])>G.travel*(1-G.ahead)+.14||Math.hypot(rx,rz)>rg.leg*.98;
-    if(p>=G.down||far||f.sw>1){const air=f.sw>1;f.sw=1;f.v0=Math.min(p,.94);f.n=n;f.sx=air?f.rx:f.ax-u.x;f.sz=air?f.rz:f.az-u.z;f.sy=Math.max(.02,(air?f.ay:f.ay)-(air?u.y:f.y));f.sth=f.th;f.syaw=f.yaw;f.y0=air?u.y:f.y;const T=(1-f.v0)/G.rate;f.gy=footAt(u.x+A.wx*T+ex,u.z+A.wz*T+ez,u.y)}
+    if(p>=G.down||far||f.sw>1){const air=f.sw>1;f.sw=1;f.v0=Math.min(p,.94);f.n=n;f.sx=air?f.rx:f.ax-u.x;f.sz=air?f.rz:f.az-u.z;f.sy=Math.max(.02,(air?f.ay:f.ay)-(air?u.y:f.y));f.sth=f.th;f.syaw=f.yaw;f.y0=air?u.y:f.y;f.gr=(air?u.y:f.y)-u.y}
     else{f.p=p/G.down;f.rx=rx;f.rz=rz}}
    else if(n!==f.n){f.sw=0;f.x=u.x+ex;f.z=u.z+ez;f.y=footAt(f.x,f.z,u.y);f.yaw=fy+f.s*.09;f.p=p/G.down;f.rx=ex;f.rz=ez;footfall(u,f,sp)}
    if(f.sw===1){const v=clamp((p-f.v0)/(1-f.v0),0,1),v2=v*v,v3=v2*v,m=-Math.min(1.35,(1-G.down)/G.down)*(A.back?.3:1),h=(v3-2*v2+v)*m+(3*v2-2*v3)+(v3-v2)*m; // leaves and lands moving back with the ground
-    f.p=v;f.rx=f.sx+(ex-f.sx)*h;f.rz=f.sz+(ez-f.sz)*h;f.yaw=f.syaw+angWrap(fy+f.s*.09-f.syaw)*smooth(.1,.8,v)}})}
+    f.p=v;f.rx=f.sx+(ex-f.sx)*h;f.rz=f.sz+(ez-f.sz)*h;f.gr=(f.gr||0)+(footAt(u.x+f.rx,u.z+f.rz,u.y)-u.y-(f.gr||0))*(1-Math.exp(-dt*lerp(16,40,v)));f.yaw=f.syaw+angWrap(fy+f.s*.09-f.syaw)*smooth(.1,.8,v)}})}
  else{const slow=Math.abs(A.yr)<.35&&sp<.12,busy=A.F.some(f=>f.sw);let hy=0;
   A.F.map(f=>{const q=stanceOf(f.s,A.cr,gun,rg),x=u.x+q[0]*c+q[1]*s,z=u.z-q[0]*s+q[1]*c,ty=yaw+q[2];return{f,x,z,ty,e:Math.hypot(x-f.x,z-f.z),a:Math.abs(angWrap(ty-f.yaw))}}).sort((a,b)=>b.e+b.a*.3-a.e-a.a*.3).forEach(({f,x,z,ty,e,a},k)=>{
    if(f.sw){f.p+=dt/clamp(st.time-Math.abs(A.yr)*.022,.15,st.time);if(f.sw===3){f.sw=2;f.p=0;f.sx=u.x+f.rx;f.sz=u.z+f.rz;f.syaw=f.yaw;f.sth=0;f.sy=0}
@@ -140,8 +140,8 @@ function legFree(u,A,s,t,o){const{st,fx,dv,fl,sat}=o;if(sat)return[1.42,1.5,.12]
 
 // ---------- the pose: every bone, the weapon and both hands, for this moment. Kept in A.B until the time changes.
 function motionPose(u,A,rg,t,o,MDL){const B=A.B||(A.B={BM:new Float32Array(NBONE*16),foot:[null,null],hand:[null,null],grip:[true,true]}),BM=B.BM;
- if(u.dead){if(!A.rag&&(!B.C||t-(A.tt??-9)>.3)){u.dead=false;motionPose(u,A,rg,t,o,MDL);u.dead=true} // not seen lately: work out how they stood, then let them fall (skins/ragdoll.js)
-  ragPose(u,A,rg,t,B,MDL);return}
+ if(!u.dead)A.dead=null;if(u.dead){if(!A.rag&&!A.dead&&(!B.C||t-(A.tt??-9)>.3)){u.dead=false;motionPose(u,A,rg,t,o,MDL);u.dead=true} // not seen lately: work out how they stood, then let them fall (skins/ragdoll.js)
+  if(A.rag||typeof clipDie!=='function'||!clipDie(u,A,rg,t,B))ragPose(u,A,rg,t,B,MDL);return}
  A.rag=null;moveStep(u,A,rg,t);const EM=typeof emotePose==='function'?emotePose(u,A,rg,t):null,ew=EM?EM.w:0,em=!!EM&&(!!u.emo||ew>.5),mx=(a,b)=>a+(b-a)*ew; // em: hands are free, no weapon
  const st=u.state,sat=!!u.veh,yaw=sat?u.veh.yaw:u.yaw+(A.fd||0)+(EM?angWrap(EM.spin)*ew:0),w=u.slots&&u.slots[u.cur],wn=w?w.n:'pickaxe',g=GUN[wn],chan=st==='ground'&&u.chan&&!sat,onG=st==='ground'&&!u.air&&!sat,K=rg.skel;
  const gun=!!g&&!em&&!sat&&!chan&&!u.down&&(st==='ground'||st==='air'),inAir=!onG&&!sat&&st!=='fall'&&st!=='glide',go=onG?smooth(.2,1.5,A.sp):0,G=A.G&&A.mode==='go'?A.G:moveAt(0),runK=smooth(3.5,7.5,A.sp)*(onG?1:0),cr=A.cr,sl=A.sl,dn=A.dn,sm=A.sm,ad=A.ad,mvx=A.mv[0],mvz=A.mv[1],id=(u.id||0)+(A.ph||0)*.01;
@@ -179,7 +179,7 @@ function motionPose(u,A,rg,t,o,MDL){const B=A.B||(A.B={BM:new Float32Array(NBONE
  for(let i=0;i<2;i++){const s=i?-1:1,f=A.F[i],sk=K.foot[i],hip=M4.pt(F,[s*rg.hx,rg.hy-rg.hip,0]),toeOut=Math.atan2(sk.bx-s*rg.hx,Math.max(.03,sk.ball));let ank=null,pole=null,th=0,fy=f.yaw,tb=0;
   if(onG){ // standing on it, or swinging over it
    const kd=[Math.sin(yaw+hw),Math.cos(yaw+hw)],sd=[Math.cos(yaw+hw),-Math.sin(yaw+hw)],out=s*(.13+cr*.22+(1-go)*.05);pole=[kd[0]+sd[0]*out+Math.sin(fy)*.35*(1-go),0,kd[1]+sd[1]*out+Math.cos(fy)*.35*(1-go)];
-   if(f.sw){const v=f.p,G2=A.mode==='go'?G:null,lift=G2?G2.lift*(1-cr*.4)*(A.back?.6:1):POISE.step.lift,land=G2?landPitch(A,G2):0,rl=footRoll(sk,rg.an,land),e=smooth(0,1,v),gy=G2?lerp(f.y0??f.y,f.gy,smooth(.15,.85,v)):f.y;
+   if(f.sw){const v=f.p,G2=A.mode==='go'?G:null,lift=G2?G2.lift*(1-cr*.4)*(A.back?.6:1):POISE.step.lift,land=G2?landPitch(A,G2):0,rl=footRoll(sk,rg.an,land),e=smooth(0,1,v),gy=G2?f.gr+u.y:f.y; /* the ground right under the passing foot, seen from the body: on a slope both move up or down together */
     ank=[u.x+f.rx,gy+(G2?lerp(f.sy,rg.an+rl[1],e):rg.an+f.sy*(1-e))+lift*Math.sin(Math.PI*Math.pow(v,G2?lerp(.92,.78,runK):1)),u.z+f.rz];
     const kn=ik(hip,ank,rg.th,rg.sh,pole)[0],shin=Math.atan2((kn[0]-ank[0])*kd[0]+(kn[2]-ank[2])*kd[1],Math.max(.05,kn[1]-ank[1])); // the foot hangs from the shin while it passes, then gets ready to land
     th=f.sth*(1-smooth(0,.34,v))+(shin*lerp(.35,.92,runK)+.06)*smooth(0,.34,v)*(1-smooth(.6,.97,v))+land*smooth(.6,.97,v);if(!G2)th=f.sth*(1-e)+.25*Math.sin(Math.PI*v);tb=-Math.max(0,f.sth)*(1-smooth(0,.22,v))}
@@ -254,7 +254,7 @@ function motionPose(u,A,rg,t,o,MDL){const B=A.B||(A.B={BM:new Float32Array(NBONE
   if(sat){const d=clamp(angWrap(u.yaw-yaw),-1.2,1.2);H=M4.mul(R,M4.trs(0,0,0,d,-clamp(u.pitch,-.7,.7)*.7,0,1,1,1))}}
  const nk=halfRot(C,H);setBone(BM,BONE.neck,nk,bonePt(BM,BONE.chest,n0),n0);setBone(BM,BONE.head,H,bonePt(BM,BONE.neck,h0),h0);
 
- Object.assign(B,{C,U,Wm,magAt,shellAt,foodN,wn,g,w,R,go,lean,head:MDL?null:M4.mul(at0(H,M4.pt(U,[gun?-.018*ad:0,.698-(gun?.012*ad:0)-.115,.005])),M4.trs(0,.115,.015,0,0,0,.94,.94,.94))})}
+ Object.assign(B,{C,U,Wm,magAt,shellAt,foodN,wn,g,w,R,go,lean,head:MDL?null:M4.mul(at0(H,M4.pt(U,[gun?-.018*ad:0,.698-(gun?.012*ad:0)-.115,.005])),M4.trs(0,.115,.015,0,0,0,.94,.94,.94))});if(typeof clipPose==='function')clipPose(u,A,rg,t,B)}
 const inRotV=(M,v)=>[M[0]*v[0]+M[1]*v[1]+M[2]*v[2],M[4]*v[0]+M[5]*v[1]+M[6]*v[2],M[8]*v[0]+M[9]*v[1]+M[10]*v[2]];
 const landPitch=(A,G)=>A.back?.3:G.land;
 // how a planted foot is tilted: heel first when walking, then flat, then up on the ball as the leg pushes off; the rear foot of a crouch rests on its toes

@@ -41,7 +41,7 @@ const inField=(x,z)=>FIELDS.find(f=>x>f.x0&&x<f.x1&&z>f.z0&&z<f.z1);
 const GS=8,GW=Math.ceil(HALF*2/GS),SG=new Map();let stamp=1;
 function sAdd(b){b.cells=[];const i0=Math.max(0,Math.floor((b.x0+HALF)/GS)),i1=Math.min(GW-1,Math.floor((b.x1+HALF)/GS)),j0=Math.max(0,Math.floor((b.z0+HALF)/GS)),j1=Math.min(GW-1,Math.floor((b.z1+HALF)/GS));
  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=j*GW+i;let a=SG.get(k);if(!a)SG.set(k,a=[]);a.push(b);b.cells.push(k)}solids.push(b);return b}
-function sDel(b){if(b.dead)return;b.dead=true;for(const k of b.cells){const a=SG.get(k),i=a.indexOf(b);if(i>=0)a.splice(i,1)}const i=solids.indexOf(b);if(i>=0)solids.splice(i,1)}
+function sDel(b){if(b.dead)return;if(b.parts)for(const q of b.parts)sDel(q);b.dead=true; /* parts: an edited build piece, game/editpieces.js */ if(!b.cells)return;for(const k of b.cells){const a=SG.get(k),i=a.indexOf(b);if(i>=0)a.splice(i,1)}const i=solids.indexOf(b);if(i>=0)solids.splice(i,1)}
 function sMove(b){if(b.dead)return;const i0=Math.max(0,Math.floor((b.x0+HALF)/GS)),i1=Math.min(GW-1,Math.floor((b.x1+HALF)/GS)),j0=Math.max(0,Math.floor((b.z0+HALF)/GS)),j1=Math.min(GW-1,Math.floor((b.z1+HALF)/GS));
  const r=b._r;if(r&&r[0]===i0&&r[1]===i1&&r[2]===j0&&r[3]===j1)return;for(const k of b.cells){const a=SG.get(k),i=a.indexOf(b);if(i>=0)a.splice(i,1)}b.cells=[];b._r=[i0,i1,j0,j1];
  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=j*GW+i;let a=SG.get(k);if(!a)SG.set(k,a=[]);a.push(b);b.cells.push(k)}}

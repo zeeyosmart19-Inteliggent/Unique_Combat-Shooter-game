@@ -3,7 +3,7 @@
    Clients send what they are pressing and where they look. Movement, hits, damage, loot and storm are all decided here. */
 let EV=[],ACTOR=null;                       // events for this snapshot; the human being simulated right now
 function ally(){return false}               // every player for themself
-function setupMode(){S.mode=MODES.solo}
+function setupMode(){S.mode={...MODES.solo,sky:true}}       // online, people always come back from the sky; the match ends when the bots are out
 function makeLook(){return{}}
 function freeLook(){}
 function toast(t){if(ACTOR)EV.push({to:ACTOR.id,e:'toast',t:String(t)})}
@@ -73,6 +73,8 @@ const DO={
   u.chan=null;if(!place(u,m.k,c.slice()))return false;const b=S.pieces[S.pieces.length-1];return{nid:b.nid=S.nextId++}},
  // take down your own piece: only the builder may, from close by; half the wood comes back
  remove(u,m){const b=S.pieces.find(b=>b.nid===m.i);if(!b||Math.hypot((b.x0+b.x1)/2-u.x,(b.z0+b.z1)/2-u.z)>BUILD.reach+2)return false;return demolish(u,b)},
+ // the next shape for your own piece (door, window, turned ramp ...), from close by
+ edit(u,m){const b=S.pieces.find(b=>b.nid===m.i);if(!b||b.owner!==u||u.veh||Math.hypot((b.x0+b.x1)/2-u.x,(b.z0+b.z1)/2-u.z)>BUILD.reach+4)return false;return setPiece(b,m.s)},
  enter(u,m){const v=at(S.vehicles,m.i);if(!v||v.dead||u.veh||Math.abs(v.y-u.y)>REACH.height||Math.hypot(v.x-u.x,v.z-u.z)>v.T.L/2+REACH.veh+Math.min(4,Math.hypot(v.vx,v.vz)*.3))return false;u.ctl.build=0;return enterVeh(u,v)},
  emote(u,m){const e=at(EMOTES,m.e);if(!e||S.t-(u.emoLast??-9)<EMOTE.every)return false;u.emoLast=S.t;return emote(u,e.id)},
  exit(u){if(!u.veh)return false;exitVeh(u);return true},
@@ -106,14 +108,14 @@ function leave(id){const u=humans.get(id);if(u&&!u.dead){u.slots=u.slots.slice(0
 function idle(id){const u=humans.get(id);if(u){u.input.keys={};u.input.mouse={l:false,r:false}}}
 // ---------- what clients are told
 const lootRow=l=>[l.nid,r2(l.x),r2(l.y),r2(l.z),l.it.k,l.it.n||0,l.it.r||0,l.it.amt||0,l.settled?1:0,l.it.ammo??-1];
-const pieceRow=b=>[b.nid,b.kind,b.x0,b.x1,b.y0,b.y1,b.z0,b.z1,b.t,b.dir||0,b.max,r2(b.born),Math.round(b.hp)];
+const pieceRow=b=>[b.nid,b.kind,b.x0,b.x1,b.y0,b.y1,b.z0,b.z1,b.t,b.dir||0,b.max,r2(b.born),Math.round(b.hp),pieceState(b)];
 const vehRow=(v,i)=>[i,r2(v.x),r2(v.y),r2(v.z),r3(v.yaw),r3(v.rx),r3(v.rz),Math.round(v.hp),v.dead?1:0,v.driver?v.driver.id:0,r2(v.st),r2(v.vx),r2(v.vz),v.boost?1:0];
 // changes since the previous snapshot, the same for everyone
 function changes(){const s=S,c={loot:[],lootGone:[],pieces:[],piecesGone:[],trees:[],crates:[],veh:[],feed:[],doors:[]},now=new Set();
  for(const d of DOORS)if(d.sent!==d.open){d.sent=d.open;c.doors.push([d.i,d.open?1:0])}
  for(const l of s.loot){l.nid=l.nid||s.nextId++;now.add(l.nid);const row=lootRow(l),key=row.join();if(s.sent.loot.get(l.nid)!==key){s.sent.loot.set(l.nid,key);c.loot.push(row)}}
  for(const k of s.sent.loot.keys())if(!now.has(k)){s.sent.loot.delete(k);c.lootGone.push(k)}
- const have=new Set();for(const b of s.pieces){b.nid=b.nid||s.nextId++;have.add(b.nid);const key=Math.round(b.hp/10);if(s.sent.pieces.get(b.nid)!==key){s.sent.pieces.set(b.nid,key);c.pieces.push(pieceRow(b))}}
+ const have=new Set();for(const b of s.pieces){b.nid=b.nid||s.nextId++;have.add(b.nid);const key=Math.round(b.hp/10)*8+pieceState(b);if(s.sent.pieces.get(b.nid)!==key){s.sent.pieces.set(b.nid,key);c.pieces.push(pieceRow(b))}}
  for(const k of s.sent.pieces.keys())if(!have.has(k)){s.sent.pieces.delete(k);c.piecesGone.push(k)}
  trees.forEach((t,i)=>{if(t.dead&&!s.sent.trees.has(i)){s.sent.trees.add(i);c.trees.push(i)}});
  s.crates.forEach((k,i)=>{if(k.open&&!s.sent.crates.has(i)){s.sent.crates.add(i);c.crates.push(i)}});

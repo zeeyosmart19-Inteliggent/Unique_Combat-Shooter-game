@@ -15,7 +15,10 @@ const EMOTES=[ // dur: seconds; 0 goes on until something ends it. bot: practice
  {id:'stomp',name:'Storm Stomp',icon:'⚡',dur:0,bot:1},
  {id:'robot',name:'Old Radio',icon:'🤖',dur:0},
  {id:'sit',name:'Rest',icon:'🏕️',dur:0},
- {id:'drill',name:'Drill',icon:'🏋️',dur:0}];
+ {id:'drill',name:'Drill',icon:'🏋️',dur:0},
+ // bought in the shop and played with B; clip: motion-captured, in skins/clips.js
+ {id:'house',name:'House Dance',icon:'🕺',dur:0,clip:'house',price:1200,about:'26 seconds of real footwork, then again'},
+ {id:'flip',name:'Front Flip',icon:'🤸',dur:1.62,clip:'flip',price:600,about:'A full turn in the air'}];
 const EMOTE={every:.3,grace:.4,speed:.7,   // every: seconds between two online; grace: seconds before walking ends it; speed: how fast that walk must be (m/s)
  botChance:.4,botWait:[.9,2],botTime:[2.4,3.8],botClear:55, // after a bot wins a fight: how often, how soon, how long, and only with no enemy this near (m)
  join:12,joinWait:[.5,1.3]};     // bot teammates this near join in when a player starts one

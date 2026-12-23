@@ -17,6 +17,7 @@ function flatSpot(){const found=[];for(const p of POI)for(let k=0;k<60;k++){cons
 // ---------- match setup
 function setupMode(){const M=MODES[SET.mode];S.mode=M;S.modeId=SET.mode;S.stats={heads:0,built:0,crates:0,revives:0,w:{}};S.spect=null;S.score=[0,0];capList.length=0;
  if(!M.storm){S.ring.next=1e9;S.ship=null}
+ if(M.own)return setupOwn(M);
  if(SET.mode==='range')return setupRange();
  if(M.score)return setupBeacon(M);
  if(M.team>1){S.units.forEach((u,i)=>u.team=1+Math.floor(i/M.team));
@@ -46,7 +47,7 @@ function goDown(u,by,wn){const M=S.mode;if(!M||!M.down||u.down||!mates(u).some(m
 function revive(u,by){u.down=null;u.hp=DOWNED.reviveHp;u.crouch=false;if(by===S.p){S.stats.revives++;toast('Revived '+u.name)}if(u===S.p){showMsg(null);toast('You were revived')}}
 const downedMate=(u,r)=>mates(u).find(m=>m.down&&!m.dead&&Math.hypot(m.x-u.x,m.z-u.z)<r);
 // ---------- wrappers
-const _hurt=hurt;hurt=function(u,d,by,head,wn,at){if(u.dead||d<=0)return;if(by&&ally(by,u))return;if(S.beacon&&by&&S.t<(u.safe||0))return;if(S.modeId==='range'&&u===S.p)return;
+const _hurt=hurt;hurt=function(u,d,by,head,wn,at){if(u.dead||d<=0)return;if(by&&ally(by,u))return;if((S.beacon||S.arena)&&by&&S.t<(u.safe||0))return;if(S.modeId==='range'&&u===S.p)return;
  const before=u.hp+u.sh,mine=by===S.p&&u!==S.p;_hurt(u,d,by,head,wn,at);
  if(mine){const w=S.stats.w[wn]||(S.stats.w[wn]={shots:0,hits:0,dmg:0,elims:0});w.hits++;w.dmg+=Math.max(0,before-(u.dead||u.down?0:u.hp+u.sh));if(head)S.stats.heads++;if(S.range)S.range.dmg.push([S.t,d])}};
 const _kill=kill;kill=function(u,by,wn){if(u.dead||goDown(u,by,wn))return;if(u.down){by=by&&by!==u?by:u.down.by;wn=u.down.wn||wn;u.down=null}
@@ -75,15 +76,15 @@ const _botThink=botThink;botThink=function(b){_botThink(b);if(b.veh||(b.tgt&&b.v
  if(B){if(!b.tgt||S.t-b.lastHit>2){b.mode='go';b.dest=[B.x+rnd(-6,6),B.z+rnd(-6,6)]}}
  else if(b.follow&&!S.p.dead&&Math.hypot(S.p.x-b.x,S.p.z-b.z)>14){b.mode='go';b.dest=[S.p.x+rnd(-4,4),S.p.z+rnd(-4,4)]}};
 function decide(win){S.deciding=true;end(win);S.deciding=false}
-const _end=end;end=function(win){if(!S||S.over)return;const M=S.mode;if((M.score||S.modeId==='range')&&!S.deciding)return;
- if(M.team>1&&!M.score){const mine=S.units.some(u=>(u===S.p||ally(u,S.p))&&!u.dead);if(!win&&mine)return;S.p.place=teamsAlive()+(mine?0:1)}
- else if(!win&&!M.score&&!S.p.dead)return;
+const _end=end;end=function(win){if(!S||S.over)return;const M=S.mode;if((M.score||M.own||S.modeId==='range')&&!S.deciding)return;
+ if(M.team>1&&!M.score&&!M.own){const mine=S.units.some(u=>(u===S.p||ally(u,S.p))&&!u.dead);if(!win&&mine)return;S.p.place=teamsAlive()+(mine?0:1)}
+ else if(!win&&!M.score&&!M.own&&!S.p.dead)return;
  recordMatch(win);_end(win)};
 const _step=step;step=function(dt){if(paused)return;_step(dt);modeStep(dt)};
 function modeStep(dt){if(!S||S.over)return;const p=S.p,M=S.mode;
  for(const u of S.units){if(u.down&&!u.dead){u.crouch=true;u.cur=0;u.hp-=100/DOWNED.bleed*dt;if(u.hp<=0||!mates(u).some(m=>!m.dead&&!m.down))kill(u,null,u.down.wn)}
   if(u.dead&&u.respawn>0){u.respawn-=dt;if(u.respawn<=0)resetDummy(u,S.units.indexOf(u)-1)}}
- if(M.team>1&&!M.score){const mine=S.units.some(u=>(u===p||ally(u,p))&&!u.dead);if(!mine)decide(false);else if(teamsAlive()===1)decide(true)}
+ if(M.team>1&&!M.score&&!M.own){const mine=S.units.some(u=>(u===p||ally(u,p))&&!u.dead);if(!mine)decide(false);else if(teamsAlive()===1)decide(true)}
  if(S.beacon){const B=S.beacon,n=[0,0];for(const t of[1,2]){if((B.wave[t-1]-=dt)>0)continue;B.wave[t-1]=waveTime(t);for(const u of S.units)if(u.team===t&&u.dead&&S.t-u.deathT>2){spawnBeacon(u);if(u===p){S.spect=S.killer=null;showMsg(null)}}}
   for(const u of S.units)if(!u.dead&&Math.hypot(u.x-B.x,u.z-B.z)<B.r)n[u.team-1]++;B.acc+=dt;B.hold=n[0]>n[1]?1:n[1]>n[0]?2:0;while(B.acc>=1){B.acc--;if(B.hold)S.score[B.hold-1]++}
   if(Math.random()<dt*14){const a=rnd(0,6.28);burst(B.x+Math.cos(a)*B.r,heightAt(B.x+Math.cos(a)*B.r,B.z+Math.sin(a)*B.r,200)+.3,B.z+Math.sin(a)*B.r,'elim',1)}
@@ -99,14 +100,15 @@ const _boom=AU.boom.bind(AU);AU.boom=pos=>{_boom(pos);if(S&&Math.hypot(pos[0]-S.
 const _hud=hud;hud=function(VP){_hud(VP);const p=S.p,M=S.mode;drawCaptions();if(!M.storm)$('stormT').textContent='--';
  if(p.chan&&p.chan.k==='revive')$('chanT').textContent='Reviving '+p.chan.m.name+'…';
  let h='';if(S.beacon){const left=Math.max(0,Math.ceil(M.limit-S.t));h=`<div class="score">YOU ${S.score[0]} · ${S.score[1]} THEM <small>to ${M.score} · ${left?Math.floor(left/60)+':'+String(left%60).padStart(2,'0'):'OVERTIME'} · ${['contested or empty','your team holds','enemy holds'][S.beacon.hold||0]} · ${Math.round(Math.hypot(S.beacon.x-p.x,S.beacon.z-p.z))} m</small></div>`}
- else if(S.range)h=`<div class="score">PRACTICE <small>${Math.round(S.range.dmg.reduce((t,d)=>t+d[1],0)/5)} damage per second (last 5 s) · Y resets</small></div>`;
+ else if(M.own)h=ownHud();else if(S.range)h=`<div class="score">PRACTICE <small>${Math.round(S.range.dmg.reduce((t,d)=>t+d[1],0)/5)} damage per second (last 5 s) · Y resets</small></div>`;
  else if(M.team>1)h=mates(p).map(m=>`<div class="mate${m.dead?' out':m.down?' down':''}">${m.name}<i><b style="width:${m.dead?0:Math.max(0,m.hp)}%"></b></i>${m.dead?'OUT':m.down?'DOWN':''}</div>`).join('')+(p.dead&&S.spect?`<div class="mate">Watching ${S.spect.name} · click to switch</div>`:'');
  if($('team').innerHTML!==h)$('team').innerHTML=h;
- const marks=[...mates(p).filter(m=>!m.dead).map(m=>[m.x,m.y+2.2,m.z,m.down?'✚ '+m.name:m.name,'#5be08a']),...(S.beacon?[[S.beacon.x,heightAt(S.beacon.x,S.beacon.z,200)+3,S.beacon.z,'◎ BEACON','#ffd23f']]:[])];
+ const marks=[...mates(p).filter(m=>!m.dead).map(m=>[m.x,m.y+2.2,m.z,m.down?'✚ '+m.name:m.name,'#5be08a']),...(S.beacon?[[S.beacon.x,heightAt(S.beacon.x,S.beacon.z,200)+3,S.beacon.z,'◎ BEACON','#ffd23f']]:[]),...ownMarks(p)];
  const mh=marks.map(([x,y,z,t,c])=>{const s=project([x,y,z],VP);return s?`<span style="left:${s[0]|0}px;top:${s[1]|0}px;color:${c}">${t}</span>`:''}).join('');if($('marks').innerHTML!==mh)$('marks').innerHTML=mh};
 const _drawMap=drawMap;drawMap=function(cvs,p,span){const hidden=[];for(const u of S.units)if(u.ping&&ally(u,p)){hidden.push([u,u.ping]);u.ping=0}_drawMap(cvs,p,span);for(const[u,t]of hidden)u.ping=t;
  const c=cvs.getContext('2d'),W=cvs.width,k=span?W/span:W/(HALF*2),ox=span?p.x-span/2:-HALF,oz=span?p.z-span/2:-HALF,dot=(x,z,col,r)=>{c.fillStyle=col;c.beginPath();c.arc((x-ox)*k,(z-oz)*k,r,0,7);c.fill()};
- for(const m of mates(p))if(!m.dead)dot(m.x,m.z,'#5be08a',4);if(S.beacon){c.strokeStyle='#ffd23f';c.lineWidth=2;c.beginPath();c.arc((S.beacon.x-ox)*k,(S.beacon.z-oz)*k,Math.max(5,S.beacon.r*k),0,7);c.stroke()}};
+ for(const m of mates(p))if(!m.dead)dot(m.x,m.z,'#5be08a',4);if(S.beacon){c.strokeStyle='#ffd23f';c.lineWidth=2;c.beginPath();c.arc((S.beacon.x-ox)*k,(S.beacon.z-oz)*k,Math.max(5,S.beacon.r*k),0,7);c.stroke()}
+ if(S.arena){const A=S.arena;c.fillStyle='rgba(8,16,28,.72)';c.beginPath();c.rect(0,0,W,W);c.arc((A.x-ox)*k,(A.z-oz)*k,A.r*k,0,7,true);c.fill();c.strokeStyle='#ffd23f';c.lineWidth=2;c.beginPath();c.arc((A.x-ox)*k,(A.z-oz)*k,A.r*k,0,7);c.stroke()}};
 cv.addEventListener('mousedown',()=>{if(S&&!S.over&&S.p.dead&&S.spect){const m=mates(S.p).filter(u=>!u.dead);if(m.length)S.spect=m[(m.indexOf(S.spect)+1)%m.length]}});
 // ---------- local progression: career totals, daily quests, achievements
 const CAR_KEY='uc_career_v1';
@@ -120,7 +122,7 @@ function renderCareer(){const c=loadCareer(),day=new Date().toDateString(),t=c.t
  <div><h3>CAREER</h3><div class="kgrid">${[['Matches',t.matches],['Wins',t.wins],['Top 10',t.top10],['Eliminations',t.kills],['Damage',t.dmg],['Minutes',Math.round(t.secs/60)],['Headshots',t.heads],['Revives',t.revives]].map(([k,v])=>`<span>${k}</span><b>${v}</b>`).join('')}</div>
  <h3>WEAPONS <small>used to tune balance</small></h3><table><tr><th>Weapon</th><th>Matches</th><th>Hit rate</th><th>Damage</th><th>Elims</th></tr>${Object.entries(c.weapons).filter(([n])=>GUN[n]).sort((a,b)=>b[1].dmg-a[1].dmg).map(([n,w])=>`<tr><td>${GUN[n].name}</td><td>${w.matches}</td><td>${w.shots?Math.min(100,Math.round(w.hits/w.shots*100)):0}%</td><td>${Math.round(w.dmg)}</td><td>${w.elims}</td></tr>`).join('')||'<tr><td colspan="5">Play a match first.</td></tr>'}</table>
  <p class="note">Saved only in this browser.</p></div></div>`}
-function renderModes(){$('modes').innerHTML=Object.entries(MODES).map(([k,m])=>`<button class="alt${SET.mode===k?' on':''}" data-mode="${k}">${m.name}</button>`).join('')+`<p>${MODES[SET.mode].desc}</p>`;
+function renderModes(){$('modes').innerHTML=Object.entries(MODES).map(([k,m])=>`<button class="alt${SET.mode===k?' on':''}" data-mode="${k}">${m.icon} ${m.name}</button>`).join('')+`<p>${MODES[SET.mode].desc}</p>`;
  $('modes').querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{SET.mode=b.dataset.mode;saveSettings();renderModes()})}
 {const bad=validateConfig();if(bad.length){$('err').textContent='Config: '+bad.join(', ');$('err').hidden=false}}
 applySettings();initPause();renderModes();uiRender();

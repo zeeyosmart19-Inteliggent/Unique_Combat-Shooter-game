@@ -16,7 +16,7 @@ t('data is valid', () => assert.deepEqual(plain(api.validateConfig()), []));
 t('bad saves are clamped', () => {
   const s = api.cleanSettings({ sens: 99, fov: 'wide', mode: 'nope', light: 'x', flash: -3, bots: NaN, keys: { forward: 's' } });
   assert.equal(s.sens, 3); assert.equal(s.fov, api.DEFAULTS.fov); assert.equal(s.mode, 'solo'); assert.equal(s.light, 'day');
-  assert.equal(s.flash, 0); assert.equal(s.bots, 39); assert.equal(s.keys.forward, 'w', 'clashing keys rejected');
+  assert.equal(s.flash, 0); assert.equal(s.bots, api.DEFAULTS.bots); assert.equal(s.keys.forward, 'w', 'clashing keys rejected');
   assert.deepEqual(plain(api.cleanSettings(null)), plain(api.DEFAULTS));
 });
 t('rebinding maps the new key and releases the old', () => {
@@ -147,7 +147,7 @@ t('emotes have valid poses and stop when they should', () => {
     const kfv=(p,K)=>{let i=0;while(i<K.length-2&&p>K[i+1][0])i++;const k=clamp((p-K[i][0])/(K[i+1][0]-K[i][0]),0,1);return K[i].slice(1).map((v,j)=>v+(K[i+1][j+1]-v)*k)};
     let S=null,kill=()=>{},botUpdate=()=>{},step=()=>{},end=()=>{};` + read('game/emotes.js') + read('skins/emoteposes.js') + ';this.api={EMOTES,EPOSE,emFull,emote,emoteTick,emoteCode,emoteFromCode,set:s=>S=s}', c);
   const { EMOTES, EPOSE, emFull, emote, emoteTick, emoteCode, emoteFromCode, set } = c.api, rg = { stand: .93, legK: 1, hx: .1, hip: .95, sy: 1.43, th: .43, sh: .42, ua: .28, fa: .26, an: .08 };
-  assert.equal(new Set(EMOTES.map(e => e.id)).size, EMOTES.length); assert.ok(EMOTES.length <= 12, 'one key each on the wheel');
+  assert.equal(new Set(EMOTES.map(e => e.id)).size, EMOTES.length); assert.ok(EMOTES.filter(e => !e.price).length <= 12, 'one key each on the wheel'); assert.ok(EMOTES.length < 32, 'fits the network code'); assert.ok(EMOTES.slice(EMOTES.findIndex(e => e.price)).every(e => e.price > 0 && e.clip), 'dances from the shop come last');
   for (const e of EMOTES) { assert.ok(EPOSE[e.id], e.id + ' has a pose'); for (let s = 0; s < 12; s += .05) { const q = emFull(EPOSE[e.id](s, rg), rg);
     assert.ok(JSON.stringify(q).indexOf('null') < 0, e.id + ' numbers at ' + s.toFixed(2)); if (!q.ground) for (const [h, x] of [[q.R, -.2], [q.L, .2]]) assert.ok(Math.hypot(h[0] - x, h[1] - .5, h[2]) < .7, `${e.id}: hand out of reach at ${s.toFixed(2)}`); } }
   const u = { state: 'ground', yaw: 1, hp: 100, sh: 0, vx: 0, vz: 0, anim: { kick: 0, swing: 0 } }, S = { t: 10, units: [u], p: u, build: 0 }; set(S);
@@ -158,5 +158,30 @@ t('emotes have valid poses and stop when they should', () => {
 });
 t('a new key does not undo key choices from an older save', () => {
   const old = { ...plain(api.DEFAULTS.keys), jump: 'y' }; delete old.emote; const k = plain(api.cleanSettings({ keys: old })).keys; assert.equal(k.jump, 'y'); assert.notEqual(k.emote, 'y'); assert.equal(new Set(Object.values(k)).size, Object.keys(k).length);
+});
+t('new default keys: B dances, G edits, and an old save that had cover on B moves it', () => {
+  const D = plain(api.DEFAULTS.keys); assert.equal(D.dance, 'b'); assert.equal(D.edit, 'g');
+  const old = { ...D, cover: 'b' }; delete old.dance; delete old.edit; const k = plain(api.cleanSettings({ keys: old })).keys; assert.equal(k.dance, 'b'); assert.equal(k.edit, 'g'); assert.notEqual(k.cover, 'b'); assert.equal(new Set(Object.values(k)).size, Object.keys(k).length);
+  assert.equal(api.cleanSettings({ bots: 39 }).bots, 139, 'saves from the 39-bot island move up'); assert.equal(api.cleanSettings({ bots: 39, bv: 2 }).bots, 39);
+});
+t('the modes people asked for are there, and battle royale is one life', () => {
+  const M = api.MODES; assert.ok(M.solo.bots >= 139 && !M.solo.sky); assert.ok(M.ffa.sky && M.ffa.botsBack && M.ffa.goal); assert.equal(M.build.bots, 0); assert.equal(M.duel.team, 2); assert.equal(M.duel.bots, 3); assert.ok(Math.abs(560 / M.duel.arena - 10) < .01, 'ten times smaller across');
+});
+t('no fruit heals more than 40, and all of it can be found', () => {
+  const s = fs.readFileSync(path.join(play, 'game/game.js'), 'utf8'), a = s.indexOf('const FOOD='), c = vm.runInNewContext(s.slice(a, s.indexOf('function rollPotion')) + ';({FOOD,FRUITS,FRUITMAX})');
+  for (const [k, f] of Object.entries(c.FOOD)) if (!f.potion) { assert.ok(f.hp > 0 && f.hp <= 40, k); assert.ok(Object.values(c.FRUITS).flat().includes(k), k + ' grows somewhere'); }
+});
+t('build pieces: every edited shape is made of boxes inside the piece, with a real opening', () => {
+  const c = vm.createContext({ Math, clamp: (x, a, b) => Math.min(b, Math.max(a, x)) }), solids = new Set(); c.sAdd = b => solids.add(b); c.sDel = b => { if (b.parts) b.parts.forEach(q => solids.delete(q)); solids.delete(b); b.dead = true };
+  vm.runInContext(fs.readFileSync(path.join(play, 'game/editpieces.js'), 'utf8').replace(/^'use strict';/, '') + ';this.api={setPiece,pieceStates,pieceState,pieceParts}', c); const E = c.api;
+  for (const along of [true, false]) for (const [kind, h] of [[1, 3], [5, 1.3], [2, .2]]) { const b = kind === 2 ? { x0: 0, x1: 4, z0: 0, z1: 4, y0: 2.8, y1: 3 } : along ? { x0: 0, x1: 4, z0: -.12, z1: .12, y0: 5, y1: 5 + h } : { z0: 0, z1: 4, x0: -.12, x1: .12, y0: 5, y1: 5 + h }; b.kind = kind; c.sAdd(b);
+    for (let s = 1; s <= E.pieceStates(b); s++) { const n = s % E.pieceStates(b); assert.ok(E.setPiece(b, n)); assert.equal(E.pieceState(b), n); assert.ok(!b.dead && solids.size >= 1); const vol = q => (q.x1 - q.x0) * (q.y1 - q.y0) * (q.z1 - q.z0), full = 4 * h * (kind === 2 ? 4 : .24); let v = 0;
+      for (const q of solids) { v += vol(q); for (const a of 'xyz') assert.ok(q[a + 0] >= b[a + 0] - 1e-9 && q[a + 1] <= b[a + 1] + 1e-9, 'inside'); } if (n) assert.ok(v < full - .01, 'something is open'); else assert.ok(Math.abs(v - full) < 1e-6, 'whole again'); }
+    assert.equal(E.setPiece(b, 99), false); assert.equal(E.setPiece(b, 1.5), false); c.sDel(b); assert.equal(solids.size, 0, 'nothing invisible left behind'); }
+});
+t('motion clips are complete and healthy', () => {
+  const d = path.join(play, 'skins/anim'), M = JSON.parse(fs.readFileSync(path.join(d, 'clips.json'), 'utf8')), b = fs.readFileSync(path.join(d, 'clips.bin')), D = new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); let end = 0;
+  for (const k of ['run', 'reload', 'strafe', 'die', 'flip', 'house']) { const c = M.clips[k]; assert.equal(c.at, end); end += c.n * M.stride; for (let f = 0; f < c.n; f++) for (let j = 0; j < M.joints; j++) { const o = c.at + f * M.stride + j * 4; assert.ok(Math.abs(Math.hypot(D[o], D[o + 1], D[o + 2], D[o + 3]) / 32767 - 1) < .001, k + ' turns'); } }
+  assert.equal(end, D.length);
 });
 console.log(`${scripts.length} scripts parse, ${n} browser-game tests passed`);

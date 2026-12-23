@@ -1,5 +1,5 @@
 'use strict';
-/* Build mode pieces from the keyboard. Z X C V B pick wall, floor, ramp, roof, cover; N and M pick two combos made of those pieces:
+/* Build mode pieces from the keyboard. Z X C V U pick wall, floor, ramp, roof, cover; N and M pick two combos made of those pieces:
    N "Box" walls you in (four walls round the spot you stand on and a roof) and M "Ramp rush" is a ramp with a wall at its top end,
    to run up behind. Click or hold to place; 1-6 go straight back to your guns. Building is free (BUILD.cost in config.js).
    Online, each piece still goes to the server one by one through netBuild, which checks reach, the grid and the build rate. */

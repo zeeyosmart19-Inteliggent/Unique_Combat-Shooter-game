@@ -52,7 +52,7 @@ function hud(VP){const s=S,p=s.p,alive=s.units.filter(u=>!u.dead).length,R=s.rin
  const tl=R.shrink?Math.ceil(STORM[R.i].shrink-(s.t-R.ts)):Math.ceil(R.next-s.t);$('stormT').textContent=(!STORM_ON||R.i>=STORM.length?'--':(R.shrink?'⟲ ':'')+Math.floor(Math.max(0,tl)/60)+':'+String(Math.max(0,tl)%60).padStart(2,'0'));
  $('hpB').style.width=Math.max(0,p.hp)+'%';$('hpT').textContent=Math.ceil(Math.max(0,p.hp));$('shB').style.width=p.sh+'%';$('shT').textContent=Math.ceil(p.sh);
  const sig=JSON.stringify([p.slots,p.cur,s.build,p.mats,p.med,p.cell]);if(sig!==hudSig){hudSig=sig;$('slots').innerHTML=slotsHTML(p);$('mats').textContent=BUILD.infinite?'∞':p.mats;$('meds').textContent=p.med;$('cells').textContent=p.cell;
-  $('build').innerHTML=s.build?BUILD.names.map((n,i)=>i?`<span class="${i===s.build?'on':''}">${KEYNAME(SET.keys[BUILD.acts[i]])} ${n}</span>`:'').join('')+`<em>click or hold to place · ${BUILD.cost?BUILD.cost+' wood':'free'} · ${KEYNAME(SET.keys.reload)} rotate · ${KEYNAME(SET.keys.remove)} take down · 1–6 guns</em>`:''}
+  $('build').innerHTML=s.build?BUILD.names.map((n,i)=>i?`<span class="${i===s.build?'on':''}">${KEYNAME(SET.keys[BUILD.acts[i]])} ${n}</span>`:'').join('')+`<em>click or hold to place · ${BUILD.cost?BUILD.cost+' wood':'free'} · ${KEYNAME(SET.keys.reload)} rotate · ${KEYNAME(SET.keys.edit)} edit · ${KEYNAME(SET.keys.remove)} take down · 1–6 guns</em>`:''}
  const w=curGun(p);$('ammo').textContent=w?(p.rl>0?'RELOADING':w.ammo+' / '+GUN[w.n].mag):'';
  let pr='';if(s.near&&p.state==='ground'&&!p.dead){if(s.nearK==='loot'){const it=s.near.it,c=it.k==='gun'?RAR[it.r].c:[1,1,1];pr=`<b>E</b> Pick up <span style="color:rgb(${c.map(v=>v*255|0)})">${itemName(it)}</span>`}else if(s.nearK==='veh')pr=`<b>E</b> ${s.near.driver?'Ride in':'Drive'} ${s.near.T.name}`;else if(s.nearK==='door')pr=`<b>E</b> ${s.near.open?'Close':'Open'} door`;else pr='<b>E</b> Hold to open supply crate'}
  if($('prompt').innerHTML!==pr)$('prompt').innerHTML=pr;
@@ -114,12 +114,12 @@ addEventListener('keydown',e=>{const k=canonKey(e.key.toLowerCase(),SET.keys);if
  if(p.state!=='ground')return;
  if(p.veh){if('123456'.includes(k)&&k&&p.slots[+k]){if(p.cur!==+k){p.cur=+k;p.rl=0;p.burstQ=0;p.cd=Math.max(p.cd,.25)}}if(k==='f'){p.cur=0;p.rl=0;p.burstQ=0}return}
  const bi=k.length===1?BUILD.keys.indexOf(k):-1;
- // Z X C V B N M: straight into build mode with that piece; 1-6 (below): straight back to that gun, ready to fire
+ // Z X C V U N M: straight into build mode with that piece; 1-6 (below): straight back to that gun, ready to fire
  if(k==='q'){S.build=S.build?0:1;p.chan=null}else if(bi>=0){S.build=bi+1;p.chan=null;S.buildCd=0}
  else if(S.build&&k==='r'){keys.r=false;p.buildRot=((p.buildRot||0)+1)%4}
  else if(k==='t'){keys.t=false;const b=aimedPiece(p);if(!b||b.owner!==p&&!b.mine)toast('Look at a piece you built to take it down');else if(typeof NET!=='undefined'&&NET.live)netRemove(b);else demolish(p,b)}
  else if('123456'.includes(k)&&k&&p.slots[+k]){const was=S.build;S.build=0;if(p.cur!==+k){p.cur=+k;p.rl=0;p.burstQ=0;p.cd=Math.max(p.cd,BUILD.swap)}else if(was)p.cd=Math.max(p.cd,BUILD.swap*.5)}
- if(k==='f'){S.build=0;p.cur=0;p.rl=0;p.burstQ=0}if(k==='control'){p.crouch=SET.holdCrouch?true:!p.crouch}if(k==='g')Q.grass=!Q.grass});
+ if(k==='f'){S.build=0;p.cur=0;p.rl=0;p.burstQ=0}if(k==='control'){p.crouch=SET.holdCrouch?true:!p.crouch}if(k==='j')Q.grass=!Q.grass;if(k===DEFAULTS.keys.edit){const b=editTarget(p);if(!b)toast('Look at a piece you built to edit it');else{const s=(pieceState(b)+1)%pieceStates(b);if(typeof NET!=='undefined'&&NET.live)netEdit(b,s);else setPiece(b,s);toast(pieceShape(b));AU.impact([(b.x0+b.x1)/2,b.y0+1,(b.z0+b.z1)/2],'wood')}}});
 addEventListener('keyup',e=>{if(SET.holdCrouch&&S&&S.p&&canonKey(e.key.toLowerCase(),SET.keys)==='control')S.p.crouch=false;keys[canonKey(e.key.toLowerCase(),SET.keys)]=false;if(e.key==='Shift')keys.shift=false});
 addEventListener('blur',()=>{keys={};mouse.l=mouse.r=false});
 cv.addEventListener('mousedown',e=>{if(e.button===0)mouse.l=true;if(e.button===2)mouse.r=SET.toggleAim?!mouse.r:true;if(S&&!S.over&&!document.pointerLockElement)lockPointer()});

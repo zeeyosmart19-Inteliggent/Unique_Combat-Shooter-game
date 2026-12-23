@@ -165,9 +165,16 @@ try {
     for (const bad of [at, [at[0] + 40, at[1], 1, at[3]], [at[0] + .5, at[1], 1, at[3]], [at[0], at[1], 7, at[3]], [at[0], at[1], 3, at[3] + 30], [at[0], at[1], 3, at[3] + 1.5], 'x', [null, 1, 1, 1]])
       assert.equal((await act(a, { a: 'build', k: 1, c: bad })).ok, false, JSON.stringify(bad));
     assert.equal((await act(a, { a: 'build', k: 1, c: [at[0], at[1], 3, at[3]] })).ok, true);
-    ua.bTok = 0; assert.equal((await act(a, { a: 'build', k: 1, c: [at[0], at[1], 0, at[3]] })).ok, false, 'too fast');
+    ua.bTok = -5; assert.equal((await act(a, { a: 'build', k: 1, c: [at[0], at[1], 0, at[3]] })).ok, false, 'too fast');
     await wait(250); assert.equal((await act(a, { a: 'build', k: 1, c: [at[0], at[1], 0, at[3]] })).ok, true, 'allowed again a moment later');
     assert.equal(S.pieces.length, n0 + 3); assert.equal(ua.mats, 25);
+  });
+  await t('editing: only your own piece, only real shapes, and everybody sees it', async () => {
+    const c = v => Math.floor(v / 4) * 4 + 2, y = ua.gb == null ? ua.y : ua.gb; ua.bTok = 50; const w = S.pieces.find(b => b.owner === ua && b.kind === 1); assert.ok(w); void c; void y;
+    assert.equal((await act(a, { a: 'edit', i: w.nid, s: 1 })).ok, true); assert.equal(w.ed, 1); assert.equal(w.parts.length, 3, 'a door leaves three boxes');
+    await until(() => a.got.some(m => m.t === 's' && m.pieces.some(r => r[0] === w.nid && r[13] === 1)), 'the new shape in a snapshot');
+    for (const bad of [-1, 4, 1.5, 'x', null]) assert.equal((await act(a, { a: 'edit', i: w.nid, s: bad })).ok, false); w.owner = ub; assert.equal((await act(a, { a: 'edit', i: w.nid, s: 0 })).ok, false, 'not yours'); w.owner = ua;
+    assert.equal((await act(a, { a: 'edit', i: w.nid, s: 0 })).ok, true); assert.equal(w.parts, null);
   });
   await t('building: roof and cover pieces, and taking down only your own', async () => {
     const c = v => Math.floor(v / 4) * 4 + 2; ua.mats = 40; await wait(40); const x = c(ua.x), z = c(ua.z) + 4, y = ua.y;

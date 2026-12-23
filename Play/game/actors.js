@@ -113,7 +113,9 @@ function initActors(){buildGuns();if(typeof buildVehicles==='function')buildVehi
  // cover: a chest-high wall to crouch behind
  MB.cover=meshOf(m=>{m.box(-1.95,.1,-.08,1.95,1.18,.08,BW,2,0);m.box(-2,0,-.12,-1.8,1.3,.12,BF,5,0);m.box(1.8,0,-.12,2,1.3,.12,BF,5,0);m.box(-2,0,-.12,2,.16,.12,BF,5,0);m.box(-2.02,1.14,-.14,2.02,1.3,.14,BF,5,0);
   m.add(pCube(),M4.trs(0,.65,0,0,0,Math.atan2(.95,3.6),3.75,.14,.2),BF,5)})}
-const pieceMesh=k=>k===1?MB.wall:k===2?MB.floor:k===3?MB.ramp:k===4?MB.roof:MB.cover;
+// ed: its edited shape (game/editpieces.js); far: the simple version, for pieces a good way off
+const PIECEM=['','wall','floor','ramp','roof','cover'];
+function pieceMesh(k,ed,far){const n=PIECEM[k]||'cover',v=ed?n+Math.min(ed,k===2?2:9):n;return far&&MB.far&&MB.far[v]||MB[v]||MB[n]}
 // ---------- skeleton helpers
 function limbM(p0,p1){const Y=V3.norm(V3.sub(p0,p1));let X=V3.cross(Y,[0,0,1]);if(V3.len(X)<.05)X=V3.cross(Y,[1,0,0]);X=V3.norm(X);return M4.basis(p0,X,Y,V3.cross(X,Y))}
 function ik(S,T,a,b,pole){const d=V3.sub(T,S),L=clamp(V3.len(d),.05,a+b-.002),dn=V3.norm(d),x=(a*a-b*b+L*L)/(2*L),h=Math.sqrt(Math.max(0,a*a-x*x));let pp=V3.sub(pole,V3.mul(dn,V3.dot(pole,dn)));pp=V3.norm(pp);
@@ -154,5 +156,5 @@ function drawUnit(P,u,t,lod){const o=u.look,set=(lod===0?MB.hi:MB.lo)||MB,A=u.an
 function pieceM(b,scale=1){const cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2;
  if(b.kind===1||b.kind===5){const along=(b.x1-b.x0)>(b.z1-b.z0);return M4.trs(cx,b.y0,cz,along?0:Math.PI/2,0,0,1,scale,1)}
  if(b.kind===4)return M4.trs(cx,b.y0,cz,b.ax?Math.PI/2:0,0,0,1,scale,1);
- if(b.kind===2)return M4.trs(cx,b.y1,cz,0,0,0,scale,1,scale);
+ if(b.kind===2)return M4.trs(cx,b.y1,cz,b.ed>2?[0,Math.PI/2,Math.PI,-Math.PI/2][b.ed-2]:0,0,0,scale,1,scale);
  return M4.trs(cx,b.y0,cz,[0,Math.PI/2,Math.PI,-Math.PI/2][b.dir],0,0,1,scale,1)}

@@ -114,8 +114,8 @@ function frustumOK(VP,x0,y0,z0,x1,y1,z1){let o=[0,0,0,0,0,0];for(let i=0;i<8;i++
 function drawDynamic(P,shadow,ctr,SR,t){if(typeof drawParked==='function')drawParked(P,shadow,ctr,SR,CAM.eye);drawDoors(P,shadow,ctr,SR,CAM.eye);if(inLobby()){const u=LOBBY.u;if(u&&u.look&&(!u.look.model||modelReady(u.look)))drawUnit(P,u,LOBBY.t,shadow?2:0);return}if(!S)return;const p=S.p,e=CAM.eye;
  for(const u of S.units){if(u.state==='ship')continue;if(u.dead&&S.t-u.deathT>RAG.time)continue;const d=Math.hypot(u.x-e[0],u.z-e[2]);if(shadow?Math.hypot(u.x-ctr[0],u.z-ctr[2])>SR:d>380||(u.x-e[0])*CAM.fwd[0]+(u.y+1-e[1])*CAM.fwd[1]+(u.z-e[2])*CAM.fwd[2]<-3)continue;
   if(u===p&&!p.dead&&p.ads&&curGun(p)&&GUN[curGun(p).n].scope&&!p.air)continue;drawUnit(P,u,S.t,shadow?2:u===p||d<14?0:d<45?1:2)}
- for(const b of S.pieces){if(shadow&&Math.hypot(b.x0-ctr[0],b.z0-ctr[2])>SR+5)continue;const age=S.t-b.born,sc=clamp(age/.35,.05,1);
-  const f=b.flash&&S.t-b.flash<.08?1.6:1,hp=b.hp/b.max,tint=[f*(.75+.25*hp),f*(.75+.25*hp),f*(.78+.22*hp)];drawMesh(P,pieceMesh(b.kind),pieceM(b,sc),tint)}
+ for(const b of S.pieces){const far=Math.hypot(b.x0-e[0],b.z0-e[2]);if(shadow?far>120||Math.hypot(b.x0-ctr[0],b.z0-ctr[2])>SR+5:far>420||(b.x0-e[0])*CAM.fwd[0]+(b.y0-e[1])*CAM.fwd[1]+(b.z0-e[2])*CAM.fwd[2]<-7)continue;const age=S.t-b.born,sc=clamp(age/.35,.05,1);
+  const f=b.flash&&S.t-b.flash<.08?1.6:1,hp=b.hp/b.max,tint=[f*(.75+.25*hp),f*(.75+.25*hp),f*(.78+.22*hp)];drawMesh(P,pieceMesh(b.kind,b.ed,far>(shadow?16:38)),pieceM(b,sc),tint)}
  drawVehicles(P,shadow,ctr,SR,e);if(typeof drawBuildFx==='function')drawBuildFx(P,shadow);
  for(const c of S.crates){if(Math.abs(c.x-e[0])>150||Math.abs(c.z-e[2])>150)continue;if(shadow&&Math.hypot(c.x-ctr[0],c.z-ctr[2])>SR)continue;drawMesh(P,c.open?MB.crateOpen:MB.crate,M4.trs(c.x,c.y,c.z,c.yaw,0,0,1,1,1))}
  if(!shadow)for(const l of S.loot){if(Math.abs(l.x-e[0])>110||Math.abs(l.z-e[2])>110)continue;const it=l.it,y=l.y+(l.settled?.45+Math.sin(t*2+l.x)*.08:.2),M=M4.trs(l.x,y,l.z,t*1.2+l.z,0,0,1,1,1);
@@ -168,7 +168,7 @@ function render(t,dt){hiBudget=1;if(S&&typeof waterTick==='function')waterTick(M
   for(const l of S.loot){if(l.it.k!=='gun'||Math.abs(l.x-e[0])>90||Math.abs(l.z-e[2])>90)continue;const c=RAR[l.it.r].c,h=1.5+l.it.r*.8;quad([l.x,l.y,l.z],[l.x,l.y+h,l.z],.16,[c[0],c[1],c[2],.55],[c[0],c[1],c[2],0])}
   if(q){use(PFX);setU(PFX,'uVP',VP);setU(PFX,'uK',POST.on?4:1);gl.disable(gl.CULL_FACE);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.bindBuffer(gl.ARRAY_BUFFER,dynBuf);gl.bufferData(gl.ARRAY_BUFFER,fxData.subarray(0,q*42),gl.DYNAMIC_DRAW);gl.vertexAttribPointer(PFX.A.aP,3,gl.FLOAT,false,28,0);gl.vertexAttribPointer(PFX.A.aC,4,gl.FLOAT,false,28,12);gl.drawArrays(gl.TRIANGLES,0,q*6)}
   // storm wall
-  gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.disable(gl.CULL_FACE);use(PST);setU(PST,'uC',[R.x,R.z,R.r,360]);gl.bindBuffer(gl.ARRAY_BUFFER,stormBuf.b);gl.vertexAttribPointer(PST.A.aP,3,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLES,0,stormBuf.n);
+  gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.disable(gl.CULL_FACE);use(PST);setU(PST,'uC',S.arena?[S.arena.x,S.arena.z,S.arena.r,90]:[R.x,R.z,R.r,360]); /* or the fence round an arena */gl.bindBuffer(gl.ARRAY_BUFFER,stormBuf.b);gl.vertexAttribPointer(PST.A.aP,3,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLES,0,stormBuf.n);
   gl.depthMask(true);gl.enable(gl.CULL_FACE)}
  gl.disable(gl.BLEND);
  if(POST.on){const sd=V3.dot(CAM.fwd,SUN),x=V3.dot(right,SUN)/(sd*ty*W/H),y=V3.dot(up,SUN)/(sd*ty);postRun(W,H,t,[x*.5+.5,y*.5+.5],sd>.05?smooth(.1,.75,sd)*.42:0,1.1,OW,OH);

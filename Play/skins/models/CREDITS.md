@@ -30,3 +30,7 @@ Converted by `Tools/skins/import.mjs` (settings in `Tools/skins/models.json`):
 - The potion (converted by `Tools/skins/potion.mjs`) was stood on its base, scaled to 32 cm tall (smaller sizes are drawn scaled down), simplified from 31,462 to about 3,000 triangles, and its colour texture resized to 512 px (JPEG); its other maps are not used.
 
 The original .glb files are not included; they stay where they were downloaded.
+
+## Motion capture
+
+The clips in `Play/skins/anim/` (Running, Reloading, Strafe, Dying, Front Flip, House Dancing) come from Mixamo (Adobe), https://www.mixamo.com, supplied by the project's owner and used under Mixamo's terms, which allow the motions as part of a game. `Tools/anim/convert.mjs` keeps only the turns of the joints and the path of the hips. The original FBX files, with Mixamo's character mesh, are not included and must not be added to this public repository.

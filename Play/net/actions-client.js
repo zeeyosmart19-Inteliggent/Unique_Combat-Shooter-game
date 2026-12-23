@@ -31,6 +31,8 @@ function netTake(l){const p=S.p,it=l.it,gun=it.k==='gun';if(!give(p,it)){if(it.k
 function dropPiece(b){b.dropped=true;sDel(b);const i=S.pieces.indexOf(b);if(i>=0)S.pieces.splice(i,1);if(b.nid)NET.pieces.delete(b.nid)}
 // take down a piece of your own: it goes when the server agrees (the next snapshot removes it and returns the wood)
 function netRemove(b){if(!b.nid)return;act('remove',{i:b.nid},{undo:()=>toast('That piece could not be taken down')})}
+// a new shape for a piece of your own: shown at once, put back if the server says no
+function netEdit(b,s){if(!b.nid)return;const was=pieceState(b);if(!setPiece(b,s))return;b.edT=performance.now();act('edit',{i:b.nid,s},{undo:()=>{b.edT=0;setPiece(b,was);toast('That piece could not be edited')}})}
 function netBuild(kind,at){const p=S.p;if(p.dead||p.veh||p.state!=='ground'||!place(p,kind||S.build,at))return false;const b=S.pieces[S.pieces.length-1];p.chan=null;
  act('build',{k:b.kind,c:b.cell},{redo:p=>{p.mats=Math.max(0,p.mats-BUILD.cost)},undo:()=>dropPiece(b),
   done:(e,m)=>{b.nid=e.nid;b.mine=true;if(m.pieces.some(r=>r[0]===e.nid))NET.pieces.set(e.nid,b);else dropPiece(b)}});return true}   // no row: it was built and destroyed between two snapshots

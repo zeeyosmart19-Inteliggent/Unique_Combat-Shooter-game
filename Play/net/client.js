@@ -81,14 +81,14 @@ function trigger(dt){const p=S.p,now=performance.now(),old=t=>now-t<1500;TRIG.sh
 const sprinting=()=>SET.toggleSprint?PRED.sprint:!!keys.shift;
 // ---------- match start: build the same scene the server is running
 const lootFrom=r=>({nid:r[0],x:r[1],y:r[2],z:r[3],it:{k:r[4],n:r[5],r:r[6],amt:r[7],ammo:r[9]<0?null:r[9]},settled:!!r[8],born:-9});
-function netPiece(r){const[nid,kind,x0,x1,y0,y1,z0,z1,t,dir,max,born,hp]=r;let b=NET.pieces.get(nid);if(b){if(b.mine&&S.t-b.born<1&&hp>=max*.35)return;if(hp<b.hp-1)b.flash=S.t;b.hp=hp;return}   // our own piece is a moment ahead while it goes up
- b={nid,kind,x0,x1,y0,y1,z0,z1,t,dir,max,born,hp,piece:true};if(kind===4){b.ax=dir%2;b.k=(y1-y0)/2}sAdd(b);S.pieces.push(b);NET.pieces.set(nid,b)}
+function netPiece(r){const[nid,kind,x0,x1,y0,y1,z0,z1,t,dir,max,born,hp,ed]=r;let b=NET.pieces.get(nid);if(b){if(ed!=null&&ed!==pieceState(b)&&!(performance.now()-(b.edT||-9e9)<1500))setPiece(b,ed);if(b.mine&&S.t-b.born<1&&hp>=max*.35)return;if(hp<b.hp-1)b.flash=S.t;b.hp=hp;return}   // our own piece is a moment ahead while it goes up
+ b={nid,kind,x0,x1,y0,y1,z0,z1,t,dir,max,born,hp,piece:true};if(kind===4){b.ax=dir%2;b.k=(y1-y0)/2}sAdd(b);S.pieces.push(b);NET.pieces.set(nid,b);if(ed&&kind!==3&&kind!==4)setPiece(b,ed)}
 function netUnit(u){const def=OUTFITS.some(o=>o.id===u.outfit)?u.outfit:'coast',look=makeLook(def,u.id===NET.id);look.mask=typeof maskOK==='function'&&maskOK(u.mask)?u.mask:null;
  return{id:u.id,name:u.name,bot:u.bot,look,x:0,y:200,z:0,vx:0,vy:0,vz:0,yaw:0,pitch:0,hp:100,sh:50,slots:[{n:'pickaxe'}],cur:0,mats:0,med:0,cell:0,kills:0,dmg:0,cd:0,rl:0,chan:null,crouch:false,ads:false,
   anim:{ph:0,swing:0,kick:0},air:false,gb:null,state:'ship',dead:false,deathT:-9,veh:null,seat:0,unsent:true}}
 function netStart(m){NET.id=m.you;const keep={mode:SET.mode,bots:SET.bots};SET.mode='solo';SET.bots=0;
  for(const t of trees)if(t.dead){t.dead=false;t.solid.dead=false;sAdd(t.solid);t.item.alive=true;t.item.c.dirty=true}
- start();SET.mode=keep.mode;SET.bots=keep.bots;
+ start();S.mode={...S.mode,sky:true};SET.mode=keep.mode;SET.bots=keep.bots;
  for(const v of S.vehicles)sDel(v.solid);
  NET.units=new Map(m.units.map(u=>[u.id,netUnit(u)]));NET.loot=new Map();NET.pieces=new Map();NET.buf=[];NET.time=m.time;NET.serverCrouch=null;NET.sel=0;NET.killerId=0;NET.sent={cur:0};NET.live=true;NET.fresh=true;NET.ghosts=[];
  const me=NET.units.get(m.you);for(const u of S.units)freeLook(u.look);

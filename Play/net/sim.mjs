@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const FILES = ['../game/config.js', '../game/gl.js', '../game/world.js', '../game/weapons.js', '../game/actors.js', '../skins/models/catalog.js', '../game/modeloutfits.js', '../game/vehicles.js', '../game/game.js', '../game/doors.js', '../game/extras.js', '../game/respawn.js', '../game/emotes.js', 'host.js'];
+const FILES = ['../game/config.js', '../game/gl.js', '../game/world.js', '../game/weapons.js', '../game/actors.js', '../skins/models/catalog.js', '../game/modeloutfits.js', '../game/vehicles.js', '../game/game.js', '../game/editpieces.js', '../game/doors.js', '../game/extras.js', '../game/respawn.js', '../game/emotes.js', 'host.js'];
 
 const PRELUDE = `
 const __any=(()=>{const p=new Proxy(function(){},{get:(t,k)=>k===Symbol.toPrimitive?()=>0:k===Symbol.iterator?function*(){}:k==='length'?0:p,apply:()=>p,construct:()=>p,set:()=>true});return p})();
