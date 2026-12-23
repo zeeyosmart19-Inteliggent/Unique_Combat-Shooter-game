@@ -77,6 +77,8 @@ function cast(o,d,max,ignore,noUnits){const tt=castTerrain(o,d,max);let best=Mat
 const eyeOf=u=>[u.x,u.y+(u.crouch&&!u.air?1.15:1.6),u.z];
 function canSee(a,b){const o=eyeOf(a),t=[b.x,b.y+1.2,b.z],d=V3.sub(t,o),l=V3.len(d);if(l<1)return true;const r=cast(o,V3.mul(d,1/l),l,a,true);return r.t>=l-.4}
 // ---------- combat
+// the player's own footstep: skins/motion.js calls it as a foot comes down; the timer in playerUpdate only fills in when nothing is being drawn
+function ownStep(p,sp){AU.step(null,p.swim?'water':(heightAt(p.x,p.z,p.y)>ground(p.x,p.z)+.05?'hard':'soft'),p.crouch?.14:sp>7?.38:sp>4?.3:.2)}
 function muzzle(u){const r=[-Math.cos(u.yaw),0,Math.sin(u.yaw)],f=[Math.sin(u.yaw),0,Math.cos(u.yaw)],e=eyeOf(u);return[e[0]+r[0]*.12+f[0]*.55,e[1]-.15,e[2]+r[2]*.12+f[2]*.55]}
 function startReload(u){const w=u.slots[u.cur];if(!w||!GUN[w.n]||u.rl>0||w.ammo>=GUN[w.n].mag)return;u.burstQ=0;u.rl=GUN[w.n].rl*(1-.05*(w.r||0));if(u===S.p)AU.reload(w.n,u.rl)}
 // a trigger pull: one shot, or the start of a burst
@@ -148,7 +150,7 @@ function place(u,kind,at){if(!(kind>=1&&kind<=5))return false;if(u.mats<BUILD.co
  u.mats-=BUILD.cost;Object.assign(b,{piece:true,kind,max:kind===1?200:kind===5?160:150,born:S.t,owner:u});b.hp=b.max*.35;sAdd(b);S.pieces.push(b);
  AU.impact([(b.x0+b.x1)/2,b.y0+1,(b.z0+b.z1)/2],'wood');return true}
 // the piece of your own you are looking at, close enough to take down (T)
-function aimedPiece(u){const r=cast(S.camEye||eyeOf(u),camFwd(u),BUILD.reach,u);return r.what&&r.what.piece&&!r.what.dead?r.what:null}
+function aimedPiece(u){const r=cast(S.camEye||eyeOf(u),camFwd(u),BUILD.reach+(S.camBack||0),u);return r.what&&r.what.piece&&!r.what.dead?r.what:null}
 function demolish(u,b){if(!b||b.dead||b.owner!==u)return false;pieceHit(b,b.hp+1,u);u.mats=Math.min(999,u.mats+BUILD.refund);return true}
 // ---------- interaction
 function nearestLoot(u,r){let best=null,bd=r;for(const l of S.loot){if(!l.settled&&S.t-l.born<.4)continue;const d=Math.hypot(l.x-u.x,l.z-u.z)+Math.abs(l.y-u.y)*.5;if(d<bd){bd=d;best=l}}return best}
@@ -200,7 +202,7 @@ function playerUpdate(dt){const s=S,p=s.p;
  p.ads=mouse.r&&!s.build&&!!curGun(p);if(SET.toggleSprint){if(keys.shift&&!s.shiftWas)s.sprintOn=!s.sprintOn;s.shiftWas=keys.shift}const sp=walkSpeed(p,mf,SET.toggleSprint?s.sprintOn:keys.shift);
  groundMove(p,(mf||mr)?mx:0,(mf||mr)?mz:0,sp,dt);
  if(keys[' ']&&!p.air){keys[' ']=false;p.vy=p.swim?4:7.4;p.air=true;p.crouch=false;AU.noise([p.x,p.y,p.z],{f:600,dur:.08,vol:.2})}
- if(!p.air&&(mf||mr)){s.stepT=(s.stepT||0)-dt*sp/6;if(s.stepT<=0){s.stepT=.36;AU.step(null,p.swim?'water':(heightAt(p.x,p.z,p.y)>ground(p.x,p.z)+.05?'hard':'soft'),.32)}}
+ if(!p.air&&(mf||mr)){s.stepT=(s.stepT||0)-dt*sp/6;if(s.stepT<=0){s.stepT=.36;ownStep(p,sp)}}
  // aim point from the camera centre
  const cd=camFwd(p),eye=S.camEye||eyeOf(p),hit=cast(eye,cd,450,p);s.aim=V3.add(eye,V3.mul(cd,Math.min(hit.t,450)));s.aimHit=hit;
  const w=p.slots[p.cur];

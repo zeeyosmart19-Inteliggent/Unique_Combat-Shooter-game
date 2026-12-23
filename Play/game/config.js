@@ -3,10 +3,10 @@
    validateConfig() runs at load and in Tools/test_play.mjs. */
 // sun colour is in linear light; cloud is the density threshold (lower = more cloud)
 const LIGHTING={
- day:{name:'Day',sun:[.55,.62,.32],sunC:[3.9,3.35,2.6],amb:[.36,.50,.74],gnd:[.30,.27,.18],skyH:[.52,.72,.95],skyZ:[.07,.24,.68],fog:1,exp:.92,cloud:.57},
- overcast:{name:'Overcast',sun:[.25,.85,.2],sunC:[.75,.78,.82],amb:[.85,.9,.98],gnd:[.45,.44,.42],skyH:[.66,.69,.74],skyZ:[.42,.46,.54],fog:1.7,exp:1,cloud:.34},
- dusk:{name:'Dusk',sun:[.85,.2,.35],sunC:[2.9,1.55,.75],amb:[.4,.38,.62],gnd:[.34,.22,.18],skyH:[.95,.55,.34],skyZ:[.16,.18,.45],fog:1.25,exp:1,cloud:.52},
- night:{name:'Night',sun:[-.3,.7,-.45],sunC:[.22,.3,.58],amb:[.1,.14,.3],gnd:[.06,.06,.09],skyH:[.06,.09,.19],skyZ:[.01,.017,.06],fog:1.1,exp:1.5,cloud:.6}};
+ day:{name:'Day',sun:[.55,.62,.32],sunC:[3.9,3.4,2.65],amb:[.47,.67,.93],gnd:[.42,.43,.26],skyH:[.50,.80,1.04],skyZ:[.030,.245,.72],fog:1,exp:1,cloud:.52,lamp:0},
+ overcast:{name:'Overcast',sun:[.25,.85,.2],sunC:[.75,.78,.82],amb:[.85,.9,.98],gnd:[.45,.44,.42],skyH:[.66,.69,.74],skyZ:[.42,.46,.54],fog:1.7,exp:1,cloud:.34,lamp:.12},
+ dusk:{name:'Dusk',sun:[.85,.2,.35],sunC:[2.9,1.55,.75],amb:[.4,.38,.62],gnd:[.34,.22,.18],skyH:[.95,.55,.34],skyZ:[.16,.18,.45],fog:1.25,exp:1,cloud:.52,lamp:.6},
+ night:{name:'Night',sun:[-.3,.7,-.45],sunC:[.22,.3,.58],amb:[.1,.14,.3],gnd:[.06,.06,.09],skyH:[.06,.09,.19],skyZ:[.01,.017,.06],fog:1.1,exp:1.5,cloud:.6,lamp:1}};
 const MODES={
  solo:{name:'Solo',desc:'You against 39 practice bots. One life.',team:1,bots:39,storm:true,down:false,rewards:true},
  duos:{name:'Duos',desc:'You and one bot teammate. Teammates can be revived.',team:2,bots:39,storm:true,down:true,rewards:true},

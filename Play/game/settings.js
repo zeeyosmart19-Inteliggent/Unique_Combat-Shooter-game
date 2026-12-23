@@ -11,7 +11,7 @@ function applySettings(){Q.sens=SET.sens;AU.volume();setLight(LIGHTING[SET.light
  const qt=SET.quality,hi=qt!=='fast';if(Q.tier!==qt){Q.tier=qt;Q.hi=hi;Q.ultra=qt==='ultra';Q.scale=Math.min(devicePixelRatio||1,qt==='ultra'?2:qt==='high'?1.5:1);POST.ms=hi?4:2;POST.ao=POST.rays=hi;makeShadow(qt==='ultra'?3072:hi?2048:1024);if(TEXRES)makeTextures(hi?1024:512)}
  for(const id of['vit','right','tr','feed','compass','hdg','prompt','msg','toast','big','chan','veh','caps','team'])if($(id))$(id).style.zoom=SET.uiScale;
  $('dmg').style.display=SET.damageNumbers?'':'none';$('hurt').style.filter=$('storm').style.filter=`opacity(${SET.flash})`;
- document.body.classList.toggle('calm',SET.reducedMotion);if($('qual'))$('qual').textContent='Graphics: '+(hi?'High':'Fast')}
+ document.body.classList.toggle('calm',SET.reducedMotion);if($('qual'))$('qual').textContent='Graphics: '+({ultra:'Ultra',high:'High'}[SET.quality]||'Fast')}
 const KEYNAME=k=>k===' '?'Space':k.length===1?k.toUpperCase():k;
 function settingsHTML(){const slider=(k,label,step=.05)=>`<label>${label}<input type="range" data-k="${k}" min="${RANGES[k][0]}" max="${RANGES[k][1]}" step="${step}" value="${SET[k]}"><b>${Math.round(SET[k]*100)/100}</b></label>`;
  const check=(k,label)=>`<label class="ck"><input type="checkbox" data-k="${k}" ${SET[k]?'checked':''}>${label}</label>`;

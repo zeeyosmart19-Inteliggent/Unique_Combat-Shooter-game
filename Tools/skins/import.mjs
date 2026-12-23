@@ -98,7 +98,7 @@ function character(def){const G=readGLB(path.join(SRC,def.file));
  // placement: one scale s for everything (metres per model height), hip joints at z=0. The rig is the model's own measurements, both sides averaged:
  // hy hip joints, hx their half width, th/sh thigh and shin, an ankle height when standing, sx/sy/sz shoulders (sz: ahead of the hips), ua/fa upper arm and forearm
  const hipM=(J.p.hip[1]+J.m.hip[1])/2,shM=(J.p.sh[1]+J.m.sh[1])/2,s=def.height||SKIN_H,zH=(J.p.hip[2]+J.m.hip[2])/2,L2=(a,b)=>(len(sub(J.p[a],J.p[b]))+len(sub(J.m[a],J.m[b])))/2*s;
- const rig={hx:(J.p.hip[0]-J.m.hip[0])/2*s,hy:hipM*s,th:L2('hip','kn'),sh:L2('kn','an'),an:(J.p.an[1]+J.m.an[1])/2*s,sx:(J.p.sh[0]-J.m.sh[0])/2*s,sy:shM*s,sz:((J.p.sh[2]+J.m.sh[2])/2-zH)*s,ua:L2('sh','el'),fa:L2('el','wr')};
+ const rig={hx:(J.p.hip[0]-J.m.hip[0])/2*s,hy:hipM*s,th:L2('hip','kn'),sh:L2('kn','an'),an:(J.p.an[1]+J.m.an[1])/2*s,sx:(J.p.sh[0]-J.m.sh[0])/2*s,sy:shM*s,sz:((J.p.sh[2]+J.m.sh[2])/2-zH)*s,ua:L2('sh','el'),fa:def.forearm||L2('el','wr')};
  rig.hip=rig.hy+.025; // the pelvis pivot of skins/human.js sits 2.5 cm above the hip joints
  G_SH=[rig.sx,rig.sy,rig.sz];G_EL=add(G_SH,mul(BD.dir,rig.ua));G_WR=add(G_EL,mul(BD.dir,rig.fa));G_HIP=[rig.hx,rig.hy,0];G_KN=[rig.hx,rig.hy-rig.th,0];G_AN=[rig.hx,rig.hy-rig.th-rig.sh,0];
  const torso=q=>[q[0]*s,q[1]*s,(q[2]-zH)*s];

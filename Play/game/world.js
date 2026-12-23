@@ -3,6 +3,8 @@
 const R_ISLAND=560,HALF=720,HR=2,HN=HALF*2/HR+1,HG=new Float32Array(HN*HN),CR=4,CN=HALF*2/CR+1,CH=64,NCH=Math.ceil(HALF*2/CH);
 const TOWNS=[{n:'Sunspire',x:30,z:10,r:80},{n:'Harbor Glen',x:330,z:-170,r:58},{n:'Old Mill',x:-310,z:170,r:55},{n:'Lantern Bay',x:110,z:350,r:55},{n:'Pinewood',x:170,z:-330,r:50},{n:'Copper Ridge',x:-215,z:-150,r:42}];
 const PEAK={x:-300,z:-300,h:80,r:105};
+// lights that shine at dusk and night: 'id' -> [x,y,z,strength] (strength below .5: a lantern that shines all round)
+const LAMPS=new Map();
 const DOORS=[],PLOTS=[],ROADS=[],FIELDS=[],HOUSES=[],LOOTSPOTS=[],CRATESPOTS=[],SMOKE=[],POI=[];
 let solids=[],trees=[];
 const PAL={siding:[[.93,.9,.82],[.66,.78,.86],[.7,.8,.66],[.9,.72,.62],[.96,.95,.93],[.88,.82,.6],[.6,.66,.72]],roof:[[.45,.16,.13],[.24,.3,.4],[.36,.26,.2],[.22,.22,.24],[.3,.38,.28]],trim:[[.97,.97,.95],[.25,.25,.28],[.94,.92,.86]],shutter:[[.2,.33,.45],[.36,.2,.16],[.2,.36,.24],[.15,.15,.17]]};
@@ -65,7 +67,12 @@ function castTerrain(o,d,max){const st=1.5;let prev=0;if(o[1]<ground(o[0],o[2]))
 const chunks=new Map();
 function chunkAt(x,z){const i=clamp(Math.floor((x+HALF)/CH),0,NCH-1),j=clamp(Math.floor((z+HALF)/CH),0,NCH-1),k=j*NCH+i;let c=chunks.get(k);if(!c){c={i,j,items:[],mesh:null,dirty:true,ymin:-14,ymax:20,cx:-HALF+i*CH+CH/2,cz:-HALF+j*CH+CH/2};chunks.set(k,c)}return c}
 function addItem(x,z,fn,ytop=20,int=false){const c=chunkAt(x,z),it={fn,alive:true,c,int};c.items.push(it);c.dirty=true;if(ytop>c.ymax)c.ymax=ytop;return it}
-function buildChunk(c){const m=new Mesh(16384),im=new Mesh(4096);m.leaf=im.leaf=new Mesh(4096);terrainInto(m,c);for(const it of c.items)if(it.alive)it.fn(it.int?im:m);if(c.mesh)gl.deleteBuffer(c.mesh.b);if(c.imesh)gl.deleteBuffer(c.imesh.b);if(c.leaf)gl.deleteBuffer(c.leaf.b);c.mesh=m.upload();c.leaf=m.leaf.n?m.leaf.upload():null;c.imesh=im.n?im.upload():null;c.dirty=false}
+// c.mesh: ground, walls, trunks and props; c.leaf: foliage cards; c.rooms: the furniture of each house on its own, drawn only when someone is near it
+function buildChunk(c){const m=new PartMesh(16384);m.leaf=new Mesh(4096);m.glass=new Mesh(256);terrainInto(m,c);const rooms=[];
+ for(const it of c.items){if(!it.alive)continue;if(!it.int){it.fn(m);continue}if(!it.room){const im=new PartMesh(4096);im.leaf=m.leaf;it.fn(im);it.room={mesh:im.upload(),b:im.box6()}}rooms.push(it.room)}
+ if(c.mesh)gl.deleteBuffer(c.mesh.b);if(c.leaf)gl.deleteBuffer(c.leaf.b);c.mesh=m.upload();c.leaf=m.leaf.n?m.leaf.upload():null;if(c.glass)gl.deleteBuffer(c.glass.b);c.glass=m.glass.n?m.glass.upload():null;c.rooms=rooms;c.dirty=false}
+// metres from a point to a box [x0,y0,z0,x1,y1,z1], and to a map tile (flat distance)
+const boxDist=(e,b)=>Math.hypot(Math.max(b[0]-e[0],0,e[0]-b[3]),Math.max(b[1]-e[1],0,e[1]-b[4]),Math.max(b[2]-e[2],0,e[2]-b[5])),tileDist=(e,c)=>Math.hypot(Math.max(Math.abs(c.cx-e[0])-CH/2,0),Math.max(Math.abs(c.cz-e[2])-CH/2,0));
 
 // ---------- house generator (local frame: door on +z, width W along x, depth D along z). Interiors go to a separate mesh (int flag).
 const PAINT=[[.93,.9,.84],[.86,.9,.88],[.92,.86,.76],[.82,.86,.92],[.95,.93,.9],[.9,.82,.78]],FABRIC=[[.32,.42,.55],[.55,.3,.25],[.36,.45,.32],[.6,.55,.45],[.25,.25,.28],[.62,.42,.2]],WOODC=[[.52,.34,.2],[.36,.23,.14],[.68,.52,.34],[.6,.42,.26]];
@@ -316,7 +323,7 @@ function houseDeco(m,h,g,B){const W=h.W,D=h.D,st=h.st,barn=h.kind==='barn',cabin
  const z0=D/2,dc=[[.55,.12,.1],[.12,.27,.36],[.16,.32,.2],[.35,.2,.12],[.75,.55,.15]][q%5];for(const s of[-1,1])rb(s*.74-.1,F,z0-.02,s*.74+.1,F+2.42,z0+.12,.015,tr,0);rb(-.95,F+2.4,z0-.02,.95,F+2.6,z0+.17,.02,tr,0);rb(-1.02,F+2.6,z0-.02,1.02,F+2.67,z0+.23,.015,tr,0);
  // (the front door itself is a moving object: game/doors.js)
  bx(-.55,F+.0,z0+.25,.55,F+.02,z0+.85,[.35,.27,.18],21);
- const lx=1.12,ly=F+1.95;rb(lx-.05,ly-.1,z0,lx+.05,ly+.12,z0+.05,.01,[.1,.1,.11],9);bx(lx-.02,ly+.1,z0,lx+.02,ly+.13,z0+.17,[.1,.1,.11],9);rb(lx-.08,ly-.16,z0+.08,lx+.08,ly+.06,z0+.24,.01,[1,.86,.55],13);for(const a of[-.08,.08])for(const b of[.08,.24])bx(lx+a-.01,ly-.18,z0+b-.01,lx+a+.01,ly+.08,z0+b+.01,[.1,.1,.11],9);m.add(pCyl(4,.1),M4.mul(B,M4.trs(lx,ly+.07,z0+.16,Math.PI/4,0,0,.3,.12,.3)),[.1,.1,.11],9);
+ const lx=1.12,ly=F+1.95;LAMPS.set('p'+h.x+','+h.z,[...M4.pt(B,[lx,ly-.05,z0+.42]),.34]);rb(lx-.05,ly-.1,z0,lx+.05,ly+.12,z0+.05,.01,[.1,.1,.11],9);bx(lx-.02,ly+.1,z0,lx+.02,ly+.13,z0+.17,[.1,.1,.11],9);rb(lx-.08,ly-.16,z0+.08,lx+.08,ly+.06,z0+.24,.01,[1,.86,.55],13);for(const a of[-.08,.08])for(const b of[.08,.24])bx(lx+a-.01,ly-.18,z0+b-.01,lx+a+.01,ly+.08,z0+b+.01,[.1,.1,.11],9);m.add(pCyl(4,.1),M4.mul(B,M4.trs(lx,ly+.07,z0+.16,Math.PI/4,0,0,.3,.12,.3)),[.1,.1,.11],9);
  // porch: turned columns, beam, sloped lip and steps
  if(h.porch){const pz=D/2+2.15,cxs=W>8.5?[-(W/2-.9),-1.15,1.15,W/2-.9]:[-(W/2-.9),W/2-.9];for(const x of cxs){const P=(r,y0)=>m.add(pLoft(r,16),M4.mul(B,M4.trs(x,y0,pz,0,0,0,1,1,1)),tr,0);rb(x-.17,F,pz-.17,x+.17,F+.2,pz+.17,.02,tr,0);P([[.2,.13,.13],[.26,.145,.145],[.32,.11,.11],[1.2,.115,.115],[2.25,.092,.092],[2.3,.125,.125],[2.36,.13,.13]],F);rb(x-.17,F+2.36,pz-.17,x+.17,F+2.5,pz+.17,.015,tr,0);for(const s of[-1,1])if(Math.abs(x+s*.4)<W/2-.6)at(M4.trs(x+s*.25,F+2.32,pz,0,0,s*.8,.05,.55,.07),tr,0)}
   bx(-W/2+.55,2.78,pz-.09,W/2-.55,2.97,pz+.09,tr,0);bx(-W/2+.46,2.93,D/2+2.44,W/2-.46,3.12,D/2+2.54,tr,0);for(const s of[-1,1])bx(s*(W/2-.5)-.04,2.93,D/2,s*(W/2-.5)+.04,3.12,D/2+2.5,tr,0);
@@ -379,9 +386,9 @@ function placeHouse(h){const g=makeHouse(h),f=h.face,ws=[],wi=[],B=h.y,fa=f*Math
  for(const p of g.P){if(p.mx){(p.int?wi:ws).push({M:M4.mul(base,M4.trs(...p.mx)),pr:p.pr,c:p.c,m:p.m});continue}if(p.cyl||p.ico){const q=p.cyl||p.ico,r=rotF(f,q[0],q[2]);const e={x:h.x+r[0],y:B+q[1],z:h.z+r[1],q,c:p.c,m:p.m};(p.int?wi:ws).push(e);continue}
   const a=rotF(f,p.b[0],p.b[2]),b=rotF(f,p.b[3],p.b[5]),w={x0:h.x+Math.min(a[0],b[0]),x1:h.x+Math.max(a[0],b[0]),z0:h.z+Math.min(a[1],b[1]),z1:h.z+Math.max(a[1],b[1]),y0:B+p.b[1],y1:B+p.b[4]};
   if(p.s){const s={...w,t:0};if(p.ramp){s.t=1;s.dir=(p.ramp+f)%4}if(p.roof){s.t=2;s.ax=f%2===0?0:1;s.k=p.roof.k;s.y1=B+g.ridge+.2}sAdd(s)}
-  if(p.draw!==false)(p.int?wi:ws).push({w,c:p.c,m:p.m,ao:p.ao,r:p.r})}
+  if(p.draw!==false)(p.int?wi:ws).push({w,c:p.c,m:p.m,ao:p.ao,r:p.r,g:p.glass})}
  const slabs=g.slabs.map(m=>M4.mul(base,m)),gabs=g.gab.map(t=>t.map(p=>M4.pt(base,p)));
- const emit=(m,L)=>{for(const e of L){if(e.M){m.add(e.pr(),e.M,e.c,e.m);continue}if(e.w){const w=e.w;if(e.r)m.rb(w.x0,w.y0,w.z0,w.x1,w.y1,w.z1,e.r,e.c,e.m);else m.box(w.x0,w.y0,w.z0,w.x1,w.y1,w.z1,e.c,e.m,e.ao)}
+ const emit=(m,L)=>{for(const e of L){if(e.M){m.add(e.pr(),e.M,e.c,e.m);continue}if(e.w){const w=e.w;if(e.r)m.rb(w.x0,w.y0,w.z0,w.x1,w.y1,w.z1,e.r,e.c,e.m);else{const t=e.g&&m.glass||m,n0=t.n;t.box(w.x0,w.y0,w.z0,w.x1,w.y1,w.z1,e.c,e.m,e.ao);if(t===m.glass){const q=Math.abs(Math.sin(Math.round(w.x0*3)*12.9898+Math.round(w.z0*3)*78.233+Math.round(w.y0)*37.719)*43758.5453)%1,lit=q<.32?0:120+q*135;for(let i=n0;i<t.n;i++)t.u8[i*24+23]=lit}}}
   else if(e.q.length===7){const[,,,r,hh,k,rt]=e.q;m.add(pCyl(k,rt),M4.trs(e.x,e.y,e.z,0,0,0,r*2,hh,r*2),e.c,e.m)}else if(e.m===6){const[,,,rx,ry]=e.q;srand(Math.floor(e.x*91+e.z*57));for(let k=0;k<4;k++)clump(m.leaf,[e.x,e.y+srn(-.4,.4)*ry,e.z],rx*1.35,4,e.c,[e.x,e.y-ry,e.z],ry*2,.02,2,.4)}else{const[,,,rx,ry,rz]=e.q;m.add(pIco(2),M4.trs(e.x,e.y,e.z,fa,0,0,rx,ry,rz),e.c,e.m)}}};
  const wm=h.kind==='barn'?2:h.wallMat;
  addItem(h.x,h.z,m=>{emit(m,ws);for(const s of slabs)m.add(pCube(),s,h.roof,3);houseDeco(m,h,g,base);for(const t of gabs){m.tri(t[0],t[1],t[2],h.sid,wm);m.tri(t[0],t[2],t[1],h.sid,wm)}},B+g.ridge+2);
@@ -462,7 +469,7 @@ function propPole(p,tr){const y=ground(p.x,p.z),W=[.3,.23,.16],ST=[.25,.25,.27];
  sAdd({x0:p.x-.17,x1:p.x+.17,z0:p.z-.17,z1:p.z+.17,y0:y,y1:p.top,t:0})}
 function propWires(a,b){const A=poleTips(a),B=poleTips(b),mx=(a.x+b.x)/2,mz=(a.z+b.z)/2;addItem(mx,mz,m=>{for(let i=0;i<3;i++){const p0=A[i],p1=B[i],n=10;let q=p0;
   for(let k=1;k<=n;k++){const t=k/n,s=POLES.sag*4*t*(1-t),c=[p0[0]+(p1[0]-p0[0])*t,p0[1]+(p1[1]-p0[1])*t-s,p0[2]+(p1[2]-p0[2])*t];m.add(pCyl(4),segM(q,c,.014),[.04,.04,.045],9);q=c}}},Math.max(a.top,b.top)+1)}
-function propLamp(x,z){const y=ground(x,z);addItem(x,z,m=>{m.add(pCyl(6,.7),M4.trs(x,y,z,0,0,0,.18,5.2,.18),[.15,.16,.17],9);m.box(x-.05,y+5.1,z-.05,x+.9,y+5.2,z+.05,[.15,.16,.17],9,0);m.box(x+.6,y+4.85,z-.2,x+1.1,y+5.15,z+.2,[.15,.16,.17],9,0);m.box(x+.65,y+4.82,z-.15,x+1.05,y+4.86,z+.15,[1,.85,.55],13,0)},y+6);
+function propLamp(x,z){const y=ground(x,z);LAMPS.set('s'+x+','+z,[x+.85,y+4.8,z,1]);addItem(x,z,m=>{m.add(pCyl(6,.7),M4.trs(x,y,z,0,0,0,.18,5.2,.18),[.15,.16,.17],9);m.box(x-.05,y+5.1,z-.05,x+.9,y+5.2,z+.05,[.15,.16,.17],9,0);m.box(x+.6,y+4.85,z-.2,x+1.1,y+5.15,z+.2,[.15,.16,.17],9,0);m.box(x+.65,y+4.82,z-.15,x+1.05,y+4.86,z+.15,[1,.85,.55],13,0)},y+6);
  sAdd({x0:x-.12,x1:x+.12,z0:z-.12,z1:z+.12,y0:y,y1:y+5.2,t:0})}
 function propBench(x,z,yaw){const y=ground(x,z),M=M4.trs(x,y,z,yaw,0,0,1,1,1);addItem(x,z,m=>{for(let i=0;i<3;i++)box3(m,M,-.9,.42,-.2+i*.15,.9,.46,-.08+i*.15,[.55,.36,.2],31);box3(m,M,-.9,.55,.22,.9,.85,.27,[.55,.36,.2],31);for(const sx of[-.8,.8])box3(m,M,sx-.04,0,-.22,sx+.04,.85,.25,[.12,.12,.13],9)})}
 function propCrates(x,z){const y=ground(x,z);addItem(x,z,m=>{m.box(x-.6,y,z-.6,x+.6,y+1.2,z+.6,[.62,.46,.28],31);m.box(x+.7,y,z-.5,x+1.7,y+1,z+.5,[.58,.42,.26],31);m.box(x-.4,y+1.2,z-.4,x+.4,y+2,z+.4,[.66,.5,.3],31)});
@@ -495,7 +502,7 @@ function propDock(x0,z0,ax,sg){const dx=ax===0?sg:0,dz=ax===1?sg:0,len=46,Y=1.4,
  },6);const a=[x0,z0],b=[x0+dx*len,z0+dz*len];sAdd({x0:Math.min(a[0],b[0])-(ax===1?w:0),x1:Math.max(a[0],b[0])+(ax===1?w:0),z0:Math.min(a[1],b[1])-(ax===0?w:0),z1:Math.max(a[1],b[1])+(ax===0?w:0),y0:Y-.2,y1:Y,t:0});
  LOOTSPOTS.push({p:[b[0]-dx*2,Y,b[1]-dz*2],q:1})}
 // ---------- nature
-const LEAF=[[.33,.46,.19],[.37,.5,.21],[.42,.52,.23],[.3,.43,.18],[.46,.53,.24]];  // natural, slightly olive greens
+const LEAF=[[.36,.51,.2],[.4,.55,.22],[.45,.57,.23],[.33,.48,.19],[.5,.58,.24]];  // natural, slightly olive greens
 // a smooth tube through points P with radii R (trunks and branches)
 function limb(m,P,R,c,mt,k=8){const n=P.length,rings=[];let ref=null;for(let i=0;i<n;i++){const d=V3.norm(V3.sub(P[Math.min(n-1,i+1)],P[Math.max(0,i-1)]));if(!ref)ref=Math.abs(d[1])>.9?[1,0,0]:[0,1,0];const x=V3.norm(V3.cross(ref,d)),y=V3.cross(d,x);ref=y;const row=[];for(let j=0;j<k;j++){const a=j/k*6.2832,q=V3.add(V3.mul(x,Math.cos(a)),V3.mul(y,Math.sin(a)));row.push([V3.add(P[i],V3.mul(q,R[i])),q])}rings.push(row)}
  for(let i=0;i<n-1;i++)for(let j=0;j<k;j++){const a=rings[i][j],b=rings[i][(j+1)%k],d=rings[i+1][(j+1)%k],e=rings[i+1][j];for(const q of[a,b,d,a,d,e])m.v(q[0],q[1],c,mt,0)}}
@@ -515,7 +522,7 @@ function treeOak(m,x,y,z,s,seed){srand(seed);const L=m.leaf,H=srn(2.7,3.7)*s,bar
  for(const[o,r]of lobes){const n=24,hq=Math.abs(Math.sin(o[0]*12.9+o[2]*78.2))%1,lt=.86+.26*hq,lw=.1*((hq*7.3)%1)-.04;for(let i=0;i<n;i++){const d=onSphere();if(d[1]<-.55&&srnd()<.6)continue;const up=d[1]*.5+.5,k=lt*(.84+.3*up),c=[lc[0]*k*(1+lw*up*2),lc[1]*k,lc[2]*k*(1-lw*up)];
   clump(L,[o[0]+d[0]*r*.82,o[1]+d[1]*r*.68,o[2]+d[2]*r*.82],srn(.72,1.02)*s,0,c,V3.lerp(o,cc,.4),r*1.5,.42,2,.45)}}}
 function treePine(m,x,y,z,s,seed){srand(seed);const L=m.leaf,H=srn(9.5,14)*s,w=.27*s,lx=srn(-.25,.25),lz=srn(-.25,.25);limb(m,[[x,y-.5,z],[x,y+.1,z],[x+lx*.1,y+.7,z+lz*.1],[x+lx*.5,y+H*.5,z+lz*.5],[x+lx,y+H*.99,z+lz]],[w*1.6,w*1.25,w,w*.62,.02],[.4,.29,.21],5,9);
- const c0=[.21,.37,.25].map((v,i)=>v*srn(.85,1.18)),T=Math.round(15+H*.5);for(let i=0;i<T;i++){const f=i/(T-1),yy=y+H*(.13+f*.83),r=((1-f)*2.75+.32)*s*srn(.85,1.12)*(f<.08?.75:1),cx=x+lx*f,cz=z+lz*f,n=f>.9?4:7,rot=srn(0,6.28);
+ const c0=[.34,.5,.33].map((v,i)=>v*srn(.85,1.18)),T=Math.round(15+H*.5);for(let i=0;i<T;i++){const f=i/(T-1),yy=y+H*(.13+f*.83),r=((1-f)*2.75+.32)*s*srn(.85,1.12)*(f<.08?.75:1),cx=x+lx*f,cz=z+lz*f,n=f>.9?4:7,rot=srn(0,6.28);
   for(let k=0;k<n;k++){const a=rot+k/n*6.283+srn(-.2,.2),l=r*srn(.8,1.12),dr=-.16-.34*(1-f)+srn(-.08,.08)+(f>.85?.75:0),d=V3.norm([Math.cos(a),dr,Math.sin(a)]),X=V3.mul(d,l*.52),o=V3.add([cx,yy,cz],V3.mul(d,l*.5)),sd=V3.norm([-Math.sin(a),0,Math.cos(a)]),up=V3.norm(V3.cross(sd,d)),W=l*.56+.2,k0=srn(.8,1.15)*(.72+.45*f),c=c0.map(v=>v*k0),sw=.12+.32*f;
    const rl=srn(-.4,.4),Y1=V3.add(V3.mul(sd,W*Math.cos(rl)),V3.mul(up,W*Math.sin(rl)));card(L,o,X,Y1,2,c,[cx,yy-1.3*s,cz],r*1.15,sw,.62);{const r2=rl+1.25,Y2=V3.add(V3.mul(sd,W*.72*Math.cos(r2)),V3.mul(up,W*.72*Math.sin(r2)));card(L,o,X,Y2,2,c,[cx,yy-1.3*s,cz],r*1.15,sw,.62)}}}
  for(let i=0;i<3;i++){const a=i*2.09;card(L,[x+lx,y+H*.99,z+lz],[0,.75*s,0],[Math.cos(a)*.3*s,0,Math.sin(a)*.3*s],2,c0.map(v=>v*1.25),[x,y+H-1,z],1.4,.5,.2)}}

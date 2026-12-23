@@ -35,7 +35,7 @@ void main(){vec2 u=vU;vec3 c=vec3(.8);float h=.5,r=.8,ao=1.;
   c=mix(vec3(.62),vec3(1.02),id)*(.78+.42*n);c*=mix(vec3(1.),vec3(1.06,.97,.86),step(.7,id));c*=1.-.25*pit;c=mix(C3(.34,.33,.26)*(.7+.6*n),c,s);h=s*(.45+.12*s2+.14*id+.2*n-.12*pit)+(1.-s)*.12*n;r=mix(.95,.72+.15*n,s);ao=mix(.4,1.,smoothstep(.003,.018,e));}
  else if(uL==5){ // painted clapboard
   float ro=8.,y=u.y*ro,ry=floor(y),fy=fract(y),g=fb(u+vec2(0.,ry*.137),vec2(5.,150.),4),gg=fb(u,vec2(3.,14.),4);float jx=fract(u.x*1.+H(vec2(1.,ry))),j=smoothstep(0.,.0025,min(jx,1.-jx));float lip=smoothstep(0.,.05,fy),fall=1.-fy;
-  c=vec3(.9+.14*H(vec2(2.,ry)))*(.88+.16*g)*(.9+.16*gg);float ch=smoothstep(.71,.76,fb(u,vec2(12.,40.),5));c=mix(c,C3(.62,.56,.48),ch*.55);c*=.35+.65*lip;c*=.6+.4*j;h=.15+fall*.62*lip+.05*g-.06*ch;h*=.7+.3*j;r=.6+.2*g+.15*ch;ao=(.4+.6*smoothstep(0.,.1,fy))*(.85+.15*(1.-smoothstep(.86,1.,fy)))*(.7+.3*j);}
+  c=vec3(.95+.07*H(vec2(2.,ry)))*(.93+.09*g)*(.95+.08*gg);float ch=smoothstep(.775,.82,fb(u,vec2(12.,40.),5));c=mix(c,C3(.66,.6,.52),ch*.4);c*=.52+.48*lip;c*=.78+.22*j;h=.15+fall*.62*lip+.05*g-.06*ch;h*=.7+.3*j;r=.6+.2*g+.15*ch;ao=(.4+.6*smoothstep(0.,.1,fy))*(.85+.15*(1.-smoothstep(.86,1.,fy)))*(.7+.3*j);}
  else if(uL==6){ // bare wooden boards
   float ro=10.,y=u.y*ro,ry=floor(y),fy=fract(y),sh=H(vec2(9.,ry));vec2 q=vec2(u.x+sh,u.y);float kn=9.;for(int k=0;k<2;k++){vec2 kc=vec2(fract(H(vec2(20.+float(k),ry))),.5+(H(vec2(30.+float(k),ry))-.5)*.5);vec2 d=vec2((fract(u.x-kc.x+.5)-.5)*ro,(fy-kc.y))*vec2(.55,1.);kn=min(kn,length(d)+step(H(vec2(60.+float(k),ry)),.45)*9.);}
   float wv=fb(q,vec2(3.,30.),4),rg=sin((fy*7.+wv*7.+2.2/(kn*6.+.35)+sh*9.)*6.2832)*.5+.5,fi=fb(q,vec2(9.,340.),3);float gap=smoothstep(0.,.045,min(fy,1.-fy));float jx=fract(u.x+sh*3.1);float jn=smoothstep(0.,.003,min(jx,1.-jx));
@@ -102,6 +102,23 @@ function makeTextures(res){if(TEXRES===res)return;TEXRES=res;const lv=Math.log2(
   use(PT);setU(PT,'uL',L);fullTri(PT);gl.bindFramebuffer(gl.FRAMEBUFFER,fb2);gl.framebufferTextureLayer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,NRM,0,L);gl.bindTexture(gl.TEXTURE_2D,tmp);use(PN);setU(PN,'uSrc',0);setU(PN,'uK',TEX_BUMP[L]);fullTri(PN)}
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(gl.TEXTURE_2D,null);for(const t of[ALB,NRM]){gl.bindTexture(A,t);gl.generateMipmap(A)}gl.bindTexture(A,null);
  gl.deleteTexture(tmp);gl.deleteFramebuffer(fb);gl.deleteFramebuffer(fb2);gl.deleteProgram(PT.p);gl.deleteProgram(PN.p);curP=null;gl.enable(gl.DEPTH_TEST);bindUnit('uAlb',A,ALB);bindUnit('uNrm',A,NRM)}
+/* A small block of repeating 3D noise for the clouds, made on the graphics card at start-up.
+   r: billowing shapes (gradient noise pushed out by round cells), g b a: round cells from large to small, used to carve the edges. */
+const N3={n:64,tex:null};
+const FS_NOISE3=`precision highp float;precision highp int;in vec2 vU;out vec4 o;uniform float uZ;
+vec3 HV(vec3 p,float P){uvec3 q=uvec3(ivec3(mod(p,P)))+uvec3(17u);q=q*1664525u+1013904223u;q.x+=q.y*q.z;q.y+=q.z*q.x;q.z+=q.x*q.y;q^=q>>16u;q.x+=q.y*q.z;q.y+=q.z*q.x;q.z+=q.x*q.y;return vec3(q>>8u)/16777215.;}
+float cell(vec3 u,float F){vec3 p=u*F,i=floor(p),f=p-i;float d=9.;for(int z=-1;z<=1;z++)for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec3 g=vec3(x,y,z),r=g+HV(i+g,F)-f;d=min(d,dot(r,r));}return clamp(1.-sqrt(d),0.,1.);}
+float grad(vec3 u,float F){vec3 p=u*F,i=floor(p),f=p-i,k=f*f*f*(f*(f*6.-15.)+10.);
+ #define G(x,y,z) dot(HV(i+vec3(x,y,z),F)*2.-1.,f-vec3(x,y,z))
+ return mix(mix(mix(G(0,0,0),G(1,0,0),k.x),mix(G(0,1,0),G(1,1,0),k.x),k.y),mix(mix(G(0,0,1),G(1,0,1),k.x),mix(G(0,1,1),G(1,1,1),k.x),k.y),k.z);}
+void main(){vec3 u=vec3(vU,uZ);float w1=cell(u,4.)*.6+cell(u,8.)*.28+cell(u,16.)*.12,w2=cell(u,8.)*.65+cell(u,16.)*.35,w3=cell(u,16.);
+ float g=0.,a=.5;for(int k=0;k<4;k++){float F=4.*exp2(float(k));g+=a*grad(u+float(k)*.37,F);a*=.52;}g=clamp(g*.95+.5,0.,1.);
+ o=vec4(clamp(g*.55+w1*.62-.08,0.,1.),w1,w2,w3);}`;
+function makeNoise3(){const n=N3.n,T=gl.TEXTURE_3D,t=N3.tex=gl.createTexture(),fb=gl.createFramebuffer(),P=mkProg(VS_FULL,FS_NOISE3);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(T,t);gl.texStorage3D(T,Math.log2(n)+1,gl.RGBA8,n,n,n);
+ gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(T,gl.TEXTURE_MAG_FILTER,gl.LINEAR);for(const w of[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T,gl.TEXTURE_WRAP_R])gl.texParameteri(T,w,gl.REPEAT);gl.bindTexture(T,null);
+ gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,n,n);
+ for(let z=0;z<n;z++){gl.framebufferTextureLayer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,t,0,z);use(P);setU(P,'uZ',(z+.5)/n);fullTri(P)}
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(fb);gl.deleteProgram(P.p);curP=null;gl.bindTexture(T,t);gl.generateMipmap(T);gl.bindTexture(T,null);gl.enable(gl.DEPTH_TEST)}
 /* Foliage sheets, painted with canvas: 0 broad leaves, 1 birch, 2 pine bough, 3 palm frond, 4 bush, 5 fern and house plants, 6 flowers, 7 ivy.
    Colours stay near white-green because each tree tints them. */
 const LEAF_LAYERS=8;let LEAFT=null;

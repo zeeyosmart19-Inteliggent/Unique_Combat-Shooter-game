@@ -27,8 +27,8 @@ function unitImage(oid,mask,W,H,view){const tex=gl.createTexture(),rb=gl.createR
   const eye=head?[-.1,1.68,-4]:[0,1.25,-4],hw=head?.3:.6,VP=M4.mul(M4.ortho(-hw,hw,-hw*H/W,hw*H/W,.1,10),M4.look(eye,head?[-.1,1.52,0]:[0,.98,0])) /* head view: framed a little to the character's left so the pickaxe in its right hand stays out of the picture */,px=new Uint8Array(W*H*4);
   gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);use(PM);setU(PM,'uHDR',0);
   for(const[n,v]of[['uVP',VP],['uSun',V3.norm([.4,.6,-.7])],['uSunC',[2.6,2.45,2.2]],['uAmb',LIGHTING.day.amb],['uGnd',LIGHTING.day.gnd],['uSkyH',LIGHTING.day.skyH],['uSkyZ',LIGHTING.day.skyZ],['uEye',eye],['uT',0],['uFog',0],['uExp',1],['uStorm',[0,0,1e6]],['uShOn',0],['uAlpha',1],['uWind',0],['uFlash',[0,0,0,0]]])setU(PM,n,v);
-  hiBudget=1;drawUnit(PM,u,0,0);gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,px);const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),img=g.createImageData(W,H);for(let y=0;y<H;y++)img.data.set(px.subarray((H-1-y)*W*4,(H-y)*W*4),y*W*4);g.putImageData(img,0,0);url=c.toDataURL()}
- catch(e){console.error('character image '+oid,e)}
+  hiBudget=1;FLATFLOOR=true;drawUnit(PM,u,0,0);gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,px);const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),img=g.createImageData(W,H);for(let y=0;y<H;y++)img.data.set(px.subarray((H-1-y)*W*4,(H-y)*W*4),y*W*4);g.putImageData(img,0,0);url=c.toDataURL()}
+ catch(e){console.error('character image '+oid,e)}finally{FLATFLOOR=false}
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(fb);gl.deleteRenderbuffer(rb);gl.deleteTexture(tex);gl.enable(gl.CULL_FACE);setLight(LIGHTING[SET.light]);return url}
 function renderPortraits(){if(portraitsStarted||!WORLD_READY)return;portraitsStarted=true;const queue=typeof MODEL_OUTFITS!=='undefined'&&MODEL_OUTFITS.length?OUTFITS.filter(o=>o.model):OUTFITS.slice(),W=160,H=272;
  const next=()=>{const o=queue.shift();if(!o)return;if(S&&!S.over){queue.unshift(o);setTimeout(next,1500);return}

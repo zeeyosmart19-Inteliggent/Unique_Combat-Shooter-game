@@ -90,8 +90,9 @@ function modeStep(dt){if(!S||S.over)return;const p=S.p,M=S.mode;
   const[a,b]=S.score,over=S.t>=M.limit;if(a>=M.score||b>=M.score||over&&(a!==b||S.t>=M.limit+M.overtime)){const win=a>b;p.place=win?1:2;decide(win)}}
  if(S.range){p.mats=999;if(keys.y){keys.y=false;S.units.slice(1).forEach(resetDummy);toast('Targets reset')}S.range.dmg=S.range.dmg.filter(([t])=>S.t-t<5)}
  // other players' footsteps: louder close by, muffled behind walls
- for(const u of S.units){if(u===p||u.dead||u.veh||u.state!=='ground'||u.air||u.crouch)continue;const d=Math.hypot(u.x-p.x,u.z-p.z);if(d>28)continue;const sp=Math.hypot(u.vx,u.vz);if(sp<2)continue;u.foot=(u.foot||0)-dt*sp/6;
-  if(u.foot<=0){u.foot=.38;const hid=!canSee(p,u),surf=heightAt(u.x,u.z,u.y)>ground(u.x,u.z)+.05?1300:900;AU.step([u.x,u.y,u.z],surf>1000?'hard':'soft',(sp>7?.7:.45)*(hid?.6:1));if(d<18&&!ally(u,p))caption('Footsteps',[u.x,u.y,u.z])}}}
+ for(const u of S.units){if(u===p||u.dead||u.veh||u.state!=='ground'||u.air||u.crouch)continue;const d=Math.hypot(u.x-p.x,u.z-p.z);if(d>28)continue;const sp=Math.hypot(u.vx,u.vz);if(sp<2)continue;u.foot=(u.foot||0)-dt*sp/6;if(u.foot<=0){u.foot=.38;footSound(u,sp,d)}}}
+// called as a foot comes down (skins/motion.js), or by the timer above for people who are not being drawn
+function footSound(u,sp,d){const p=S.p,hid=!canSee(p,u),hard=heightAt(u.x,u.z,u.y)>ground(u.x,u.z)+.05;AU.step([u.x,u.y,u.z],hard?'hard':'soft',(sp>7?.7:.45)*(hid?.6:1));if(d<18&&!ally(u,p))caption('Footsteps',[u.x,u.y,u.z])}
 const _shot=AU.shot.bind(AU);AU.shot=(k,pos,mine)=>{_shot(k,pos,mine);if(!mine&&S&&Math.hypot(pos[0]-S.p.x,pos[2]-S.p.z)<120)caption('Gunfire',pos)};
 const _boom=AU.boom.bind(AU);AU.boom=pos=>{_boom(pos);if(S&&Math.hypot(pos[0]-S.p.x,pos[2]-S.p.z)<160)caption('Explosion',pos)};
 // ---------- HUD additions

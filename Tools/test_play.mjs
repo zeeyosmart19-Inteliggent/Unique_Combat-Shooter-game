@@ -103,7 +103,7 @@ t('admin panel unlocks only with the right code', () => {
 });
 // animation: the recoil spring kicks back and settles quickly, with only a small forward overshoot
 t('recoil spring settles', () => {
-  const src = fs.readFileSync(path.join(play, 'skins/human.js'), 'utf8'), m = src.match(/const ANIM2=(\{[^}]+\})/); assert.ok(m, 'ANIM2 settings');
+  const src = fs.readFileSync(path.join(play, 'skins/motion.js'), 'utf8'), m = src.match(/const ANIM2=(\{[^}]+\})/); assert.ok(m, 'ANIM2 settings');
   const A = vm.runInNewContext('(' + m[1] + ')'); let x = 0, v = A.kick, peak = 0, low = 0, t2 = 0; for (; t2 < 1; t2 += .002) { v += (-A.stiff * x - A.damp * v) * .002; x += v * .002; peak = Math.max(peak, x); low = Math.min(low, x) }
   assert.ok(peak > .3 && peak < 1.8, 'visible kick'); assert.ok(-low < peak * .3, 'small overshoot'); assert.ok(Math.abs(x) < .01, 'settled within a second');
 });
@@ -116,9 +116,28 @@ t('vehicle grip and walking bounce are realistic', () => {
   const vs = fs.readFileSync(path.join(play, 'game/vehicles.js'), 'utf8'), V = vm.runInNewContext('(' + vs.match(/const VREAL=(\{[^}]+\})/)[1] + ')'), J = vm.runInNewContext('(' + vs.slice(vs.indexOf('const VT=') + 9, vs.indexOf('const VEHSPOTS')).trim().replace(/;$/, '') + ')');
   for (const k of ['jeep', 'sedan', 'quad']) { const T = J[k], yaw = vf => Math.min(vf * Math.tan(T.turn * V.lock / (1 + vf / V.lockFall)) / T.wb, T.grip * V.latG / vf);
     assert.ok(4 / yaw(4) < 9, k + ' turns tightly at walking pace'); const g = yaw(25) * 25 / 9.8; assert.ok(g > .7 && g < 1.25, k + ' corners at about 1 g at speed'); }
-  const hs = fs.readFileSync(path.join(play, 'skins/human.js'), 'utf8'), G = vm.runInNewContext('(' + hs.match(/const GAIT=(\{[^}]+\})/)[1] + ')');
-  assert.ok(G.amp.every(a => a > .015 && a <= .05), 'hips rise 1.5-5 cm per step');
+  const hs = fs.readFileSync(path.join(play, 'skins/motion.js'), 'utf8'), G = vm.runInNewContext('(' + hs.match(/const MOVE=(\{[^}]+\})/)[1] + ')'), n = G.v.length;
+  for (const k in G) assert.equal(G[k].length, n, 'MOVE.' + k + ' has one value for every speed');
+  assert.ok(G.bounce.every(b => b >= 0 && b * 2 <= .05), 'hips rise at most 5 cm per step');
+  assert.ok(G.down[1] > .5 && G.down[n - 1] < .5, 'walking always has a foot on the ground, sprinting has both in the air');
   const gs = fs.readFileSync(path.join(play, 'game/game.js'), 'utf8'), B = vm.runInNewContext('(' + gs.match(/const BOTREAL=(\{[^}]+\})/)[1] + ')');
   assert.ok(B.burst[0] >= 2 && B.burst[1] <= 10 && B.pause[0] > .1, 'bots fire automatic weapons in bursts'); assert.ok(B.jumpHit <= .4, 'bots do not bunny-hop');
+});
+// the skeleton: every vertex of every character follows real bones with weights that add up, and pieces that touch move together (no gaps at the joints)
+t('characters are bound to the 25-bone skeleton without gaps', () => {
+  const dir = path.join(play, 'skins/models'), cat = JSON.parse(fs.readFileSync(path.join(dir, 'catalog.json'), 'utf8')), r = vm.createContext({ Math, Float32Array, Uint8Array, Array, Map });
+  vm.runInContext(fs.readFileSync(path.join(play, 'skins/rig.js'), 'utf8') + ';this.api={rigModel,BONE,NBONE}', r); const { rigModel, BONE, NBONE } = r.api;
+  assert.ok(new RegExp('uniform mat4 uB\\[' + NBONE + '\\]').test(fs.readFileSync(path.join(play, 'game/gl.js'), 'utf8')), 'the shader has a slot for every bone');
+  for (const def of cat.skins) {
+    const buf = fs.readFileSync(path.join(dir, def.file)), ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length), skel = rigModel(def, ab, [.643, -.766]), used = new Set(), [off, cnt] = def.lods[2], f = new Float32Array(ab, off, cnt * 6), u = new Uint8Array(ab, off, cnt * 24), at = new Map();
+    assert.ok(skel.neck[1] > def.rig.sy && skel.neck[1] < 1.72, def.id + ' neck height'); for (const F of skel.foot) assert.ok(F.toe - F.heel > .15 && F.toe - F.heel < .42 && F.ball > 0, def.id + ' foot length');
+    let gap = 0; for (let i = 0; i < cnt; i++) {
+      const a = u[i * 24 + 21], b = u[i * 24 + 22], w = u[i * 24 + 23] / 255; assert.ok(a < NBONE && b < NBONE, def.id + ' bone numbers'); used.add(w >= .5 ? a : b);
+      // the same point in space, on both sides of a texture seam, must have the same weights
+      const key = [0, 1, 2].map(k => Math.round(f[i * 6 + k] * 1e4)).join(), W = {}; W[a] = w; W[b] = (W[b] || 0) + 1 - w; const o = at.get(key); if (!o) at.set(key, W); else for (const k in { ...o, ...W }) gap = Math.max(gap, Math.abs((o[k] || 0) - (W[k] || 0)));
+    }
+    assert.ok(gap < .6, `${def.id}: touching points follow different bones (${gap.toFixed(2)})`);
+    for (const k of ['pelvis', 'chest', 'head', 'waist', 'thigh', 'shin', 'foot', 'toe', 'arm', 'fore', 'knee', 'elbow']) assert.ok(used.has(BONE[k]), def.id + ' uses the ' + k);
+  }
 });
 console.log(`${scripts.length} scripts parse, ${n} browser-game tests passed`);

@@ -1,10 +1,11 @@
 'use strict';
-/* Draws the converted characters on the game's own skeleton (the bones set in skins/human.js drawUnit), with their own textures,
+/* Draws the converted characters on the game's own skeleton (the bones set in skins/motion.js), with their own textures,
    and masks on any head. Files load the first time someone wears them; until then the fallback outfit is drawn.
    Levels: 0 and 1 textured (close, mid), 2 vertex colours (far and shadows). */
 const MDL={mesh:{},tex:{},masks:undefined};
 function mdlLoad(def){if(MDL.mesh[def.id]!==undefined)return;MDL.mesh[def.id]=null;const base='skins/models/';
  fetch(base+def.file).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer()}).then(ab=>{
+  rigModel(def,ab,BD.dir);delete def._rig; // smooth joints, and bones for the head, feet and toes (skins/rig.js)
   MDL.mesh[def.id]=def.lods.map(([off,n,uo])=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Uint8Array(ab,off,n*24),gl.STATIC_DRAW);
    const t=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,t);gl.bufferData(gl.ARRAY_BUFFER,new Uint8Array(ab,uo,n*4),gl.STATIC_DRAW);return{b,t,n,skin:true}})})
   .catch(e=>{console.warn('character '+def.id+' did not load:',e.message);MDL.mesh[def.id]=false});
@@ -16,8 +17,8 @@ function modelReady(o){const d=o.model;if(!d)return false;if(MDL.mesh[d.id]===un
 const modelFailed=d=>MDL.mesh[d.id]===false;
 // palette slots of a converted character: cloth, skin, hard gear (gl.js materials 37-39); its texture gives the colour
 const MPAL=new Float32Array(32);[37,38,39,37].forEach((m,i)=>MPAL.set([1,1,1,m],i*4));
-function drawModelBody(P,o,lod){const L=MDL.mesh[o.model.id][Math.min(2,lod)],loc=P.A.aT,tex=lod<2&&loc!==undefined&&loc>=0&&!!P.U.uSkT;
- if(P.U.uB)gl.uniformMatrix4fv(P.U.uB.l,false,BMAT);if(P.U.uPal)gl.uniform4fv(P.U.uPal.l,MPAL);
+function drawModelBody(P,o,lod,BM){const L=MDL.mesh[o.model.id][Math.min(2,lod)],loc=P.A.aT,tex=lod<2&&loc!==undefined&&loc>=0&&!!P.U.uSkT;
+ if(P.U.uB)gl.uniformMatrix4fv(P.U.uB.l,false,BM);if(P.U.uPal)gl.uniform4fv(P.U.uPal.l,MPAL);
  if(tex){gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,MDL.tex[o.model.id]);gl.activeTexture(gl.TEXTURE0);gl.bindBuffer(gl.ARRAY_BUFFER,L.t);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.UNSIGNED_SHORT,true,4,0)}
  // double-sided: simplified meshes have some triangles wound the other way, and thin parts (straps, cloth) are single sheets
  gl.uniform1f(P.U.uSk.l,tex?2:3);const cull=gl.isEnabled(gl.CULL_FACE);if(cull)gl.disable(gl.CULL_FACE);drawMesh(P,L,ID4);if(cull)gl.enable(gl.CULL_FACE);gl.uniform1f(P.U.uSk.l,0);if(tex)gl.disableVertexAttribArray(loc)}
@@ -26,8 +27,8 @@ function maskMeshes(){if(MDL.masks!==undefined)return MDL.masks;MDL.masks=null;
  fetch('skins/models/masks.bin').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer()}).then(ab=>{const M={};for(const m of MASKS){const[off,n]=m.lod;const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Uint8Array(ab,off,n*24),gl.STATIC_DRAW);M[m.id]={b,n}}MDL.masks=M})
   .catch(e=>{console.warn('masks did not load:',e.message);MDL.masks=false});return null}
 const MASK_FIT={eyes:.125,skull:[0,.045,-.012],bare:.2,face:[.9,1.1],head:[.9,1.3]}; // bare: the width of the game's own head; a converted head (hair, helmet) wider than it scales the mask, within these limits // a converted head: eyes this far below the top of the head; the mask's skull centre goes there
-function drawMask(P,o,headM,lod){const M=maskMeshes();if(!M)return;const m=M[o.mask];if(!m)return;let W=headM;
- if(!W){if(!o.model)return;const h=o.model.head,B=Array.from(BMAT.subarray(16,32)),s=MASK_FIT.skull;const fit=(MASKS.find(x=>x.id===o.mask)||{}).fit==='head'?MASK_FIT.head:MASK_FIT.face,k=Math.min(fit[1],Math.max(fit[0],h.w/MASK_FIT.bare));
+function drawMask(P,o,headM,BM){const M=maskMeshes();if(!M)return;const m=M[o.mask];if(!m)return;let W=headM;
+ if(!W){if(!o.model)return;const h=o.model.head,B=Array.from(BM.subarray(BONE.head*16,BONE.head*16+16)),s=MASK_FIT.skull;const fit=(MASKS.find(x=>x.id===o.mask)||{}).fit==='head'?MASK_FIT.head:MASK_FIT.face,k=Math.min(fit[1],Math.max(fit[0],h.w/MASK_FIT.bare));
   W=M4.mul(B,M4.mul(M4.trs(0,h.top-MASK_FIT.eyes-s[1]+.045,h.c[2]-s[2],0,0,0,1,1,1),M4.mul(M4.trs(s[0],s[1],s[2],0,0,0,k,k,k),M4.trs(-s[0],-s[1],-s[2],0,0,0,1,1,1))))}
  drawMesh(P,m,W)}
 // looks: a converted character keeps the fallback outfit's fields, and adds its model, hands and mask
