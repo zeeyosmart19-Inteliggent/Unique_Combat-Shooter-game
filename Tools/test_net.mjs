@@ -227,8 +227,8 @@ try {
   await t('crates open only after holding, healing uses up an item', async () => {
     const c = S.crates.find(c => !c.open), i = S.crates.indexOf(c); Object.assign(ua, { x: c.x + 1, z: c.z, y: c.y, vx: 0, vz: 0, vy: 0, air: false });
     assert.equal((await act(a, { a: 'open', i })).ok, true); await act(a, { a: 'stop' }); await wait(1000); assert.equal(c.open, false, 'let go too early');
-    assert.equal((await act(a, { a: 'open', i })).ok, true); await wait(1100); assert.equal(c.open, true);
-    ua.sh = 0; ua.hp = 100; ua.cell = 1; ua.med = 0; assert.equal((await act(a, { a: 'heal' })).ok, true); await wait(2700); assert.equal(ua.sh, 50); assert.equal(ua.cell, 0);
+    assert.equal((await act(a, { a: 'open', i })).ok, true); await until(() => c.open, 'open after holding');
+    ua.sh = 0; ua.hp = 100; ua.cell = 1; ua.med = 0; assert.equal((await act(a, { a: 'heal' })).ok, true); await until(() => ua.sh === 50, 'healed', 9000); assert.equal(ua.cell, 0);
     assert.equal((await act(a, { a: 'heal' })).ok, false); put(ua, spot[0], spot[1]);
   });
   await t('box up: four walls round your own cell and a roof above are all accepted', async () => {
@@ -271,6 +271,64 @@ await t('cloud setup: extra sites, a join code from outside the code, idle conne
   c.ws.close(); await s.close();
   const d = client(s2.port); await d.open(); d.send({ t: 'join', name: 'Di', code: 'Fr1ends!' }); await until(() => d.last('welcome'), 'a code typed with a symbol matches its cleaned form'); d.ws.close(); await s2.close();
 });
+// ---------- the modes, each on its own server at the same time (they do not share anything)
+const party = async (n, opt = {}) => {
+  const s = await createServer({ port: 0, grace: .5, ...opt }), P = [];
+  for (let i = 0; i < n; i++) { const c = client(s.port); await c.open(); c.send({ t: 'join', name: 'P' + (i + 1), outfit: 'coast' }); await until(() => c.last('welcome'), 'welcome'); c.id = c.last('welcome').id; P.push(c); }
+  await until(() => P[0].last('lobby').players.length === n, 'everyone in the lobby');
+  const begin = async (mode, bots) => { P[0].send({ t: 'start', mode, bots }); await until(() => P.every(c => c.last('start')?.mode === mode), mode + ' starts'); return s.sim.state; };
+  return { s, sim: s.sim, P, begin, u: i => s.sim.humans.get(P[i].id), end: async () => { for (const c of P) c.ws.close(); await s.close(); } };
+};
+const own = c => { const o = { u: new Map() }; for (const m of c.got) if (m.own) { if (m.own.s) { o.s = m.own.s; o.r = m.own.r; } for (const r of m.own.u || []) o.u.set(r[0], r); } return o; };   // what a client knows of the score
+await Promise.all([
+  t('the host picks the mode; others cannot, and nonsense is ignored', async () => {
+    const g = await party(2), [a, b] = g.P, L = () => a.last('lobby');
+    b.send({ t: 'setup', mode: 'duel' }); await wait(100); assert.equal(L().mode, 'ffa');
+    for (const mode of ['beacon', 'range', 'nope', '__proto__', 'constructor', 5, null]) a.send({ t: 'setup', mode }); await wait(150); assert.equal(L().mode, 'ffa');
+    a.send({ t: 'setup', mode: 'infect', bots: 999 }); await until(() => b.last('lobby').mode === 'infect', 'mode reaches everyone'); assert.equal(L().bots, 19, 'bots capped');
+    a.send({ t: 'team', n: 3 }); a.send({ t: 'team', n: 'x' }); a.send({ t: 'team', n: 2 }); await until(() => b.last('lobby').players[0].team === 2, 'side'); await g.end();
+  }),
+  t('duels: chosen sides, even teams, friends cannot hurt each other, rounds count for both, first to 3 wins', async () => {
+    const g = await party(3); g.P[0].send({ t: 'team', n: 2 }); g.P[2].send({ t: 'team', n: 2 }); await until(() => g.P[1].last('lobby').players.filter(p => p.team === 2).length === 2, 'sides');
+    const S = await g.begin('duel'), [u1, u2, u3] = [0, 1, 2].map(g.u); assert.equal(S.units.length, 4); assert.deepEqual([u1.team, u2.team, u3.team], [2, 1, 2]); assert.equal(S.ship, null);
+    const A = g.P[0].last('start').arena; assert.equal(A[2], 56); for (const u of S.units) assert.ok(Math.hypot(u.x - A[0], u.z - A[1]) <= 56, 'inside the arena');
+    await until(() => g.P[0].got.some(m => m.ev?.some(e => e.e === 'spawn')), 'spawn place told'); assert.deepEqual(g.P[0].last('s').mates.map(r => r[0]), [u3.id], 'only your own side\'s health');
+    for (const u of S.units) { u.bot && (u.think = 1e9); u.safe = 0; }
+    const hp = u3.hp + u3.sh; g.sim.hurt(u3, 30, u1); assert.equal(u3.hp + u3.sh, hp, 'no friendly fire'); const h2 = u2.hp + u2.sh; g.sim.hurt(u2, 10, u1); assert.equal(u2.hp + u2.sh, h2 - 10, 'the others can be hit');
+    for (let k = 1; k <= 3; k++) { const n = S.round.n; for (const u of S.units) if (u.team === 1) g.sim.eliminate(u, u1); await until(() => S.score[1] === k, 'round won'); assert.equal(u2.reT || 0, 0, 'no coming back before the next round');
+      if (k < 3) { await until(() => own(g.P[1]).s?.[1] === k, 'score reaches the loser'); await until(() => S.round.n === n + 1, 'next round', 9000); assert.ok(S.units.every(u => !u.dead)); } }
+    const over = await until(() => g.P[1].last('over'), 'result'); assert.equal(over.mode, 'duel'); assert.ok(over.winners.includes(u1.id) && over.winners.includes(u3.id) && !over.winners.includes(u2.id)); await g.end();
+  }),
+  t('battle royale: one life, and the last one left wins', async () => {
+    const g = await party(3), S = await g.begin('solo', 0); for (const i of [0, 1, 2]) Object.assign(g.u(i), { state: 'ground', x: i * 40, z: 0, y: g.sim.heightAt(i * 40, 0, 200) });
+    g.sim.eliminate(g.u(1), g.u(0)); await wait(400); assert.ok(!g.u(1).reT, 'does not come back'); assert.equal(S.result, null); assert.equal(g.u(1).place, 3);
+    g.sim.eliminate(g.u(0), g.u(2)); const over = await until(() => g.P[0].last('over'), 'result'); assert.deepEqual(over.winners, [g.P[2].id]); assert.deepEqual(over.table.map(r => r.place), [2, 3, 1]); await g.end();
+  }),
+  t('build mode: nobody can be hurt, a friend can join late, the host closes it', async () => {
+    const g = await party(2), S = await g.begin('build', 30); assert.equal(S.units.length, 2, 'no bots'); g.u(0).hp = 100; g.sim.hurt(g.u(0), 60, g.u(1)); g.sim.hurt(g.u(0), 60, null, false, 'fall'); assert.equal(g.u(0).hp, 100);
+    assert.ok(Math.hypot(g.u(0).x - g.u(1).x, g.u(0).z - g.u(1).z) < 15, 'together');
+    const c = client(g.s.port); await c.open(); c.send({ t: 'join', name: 'Late' }); await until(() => c.last('welcome'), 'welcome'); assert.equal(c.last('start'), undefined); c.send({ t: 'enter' }); await until(() => c.last('start'), 'in the match');
+    assert.equal(c.last('start').units.length, 3); const id = c.last('welcome').id; await until(() => g.P[0].last('unit')?.u.id === id, 'others are told'); await until(() => g.P[0].last('s').units.some(r => r[0] === id), 'and see them');
+    c.send({ t: 'leave' }); await until(() => own(g.P[0]).u.get(id)?.[5] === 1, 'gone'); c.send({ t: 'enter' }); await until(() => own(g.P[0]).u.get(id)?.[5] === 0, 'back again'); assert.equal(S.units.length, 3, 'not twice');
+    c.send({ t: 'stop' }); await wait(150); assert.equal(c.last('over'), undefined, 'only the host'); g.P[0].send({ t: 'stop' }); await until(() => c.last('over') && g.P[1].last('over'), 'closed'); c.ws.close(); await g.end();
+  }),
+  t('gun game: an elimination gives the next weapon, the last step wins, back on the ground after two seconds', async () => {
+    const g = await party(2), S = await g.begin('gungame', 0), [a, b] = [g.u(0), g.u(1)]; assert.equal(a.slots[1].n, 'pistol'); g.sim.eliminate(b, a); assert.equal(a.slots[1].n, 'mpistol'); assert.equal(S.loot.filter(l => l.it.k !== 'food').length, 0, 'no loot');
+    await until(() => own(g.P[1]).u.get(a.id)?.[2] === 1, 'step reaches the others'); assert.ok(g.P[1].last('s').self.back > 0, 'countdown'); const n = g.P[1].got.length; await until(() => !b.dead, 'back', 5000); assert.equal(b.state, 'ground'); await until(() => g.P[1].got.slice(n).some(m => m.ev?.some(e => e.e === 'spawn')), 'place told');
+    a.lvl = 14; await wait(100); g.sim.eliminate(b, a); const over = await until(() => g.P[0].last('over'), 'result'); assert.deepEqual(over.winners, [a.id]); assert.equal(over.table.find(r => r.id === a.id).lvl, 15); await g.end();
+  }),
+  t('infection: some start infected, the caught change sides, nobody can join half way, survivors win on time', async () => {
+    const g = await party(2), S = await g.begin('infect', 12), z = S.units.filter(u => u.zombie); assert.equal(z.length, 4); assert.ok(z.every(u => u.bot), 'bots first'); for (const u of S.units) if (u.bot) { u.ai = 1e9; }
+    const v = g.u(1); g.sim.eliminate(v, z[0]); assert.equal(v.zombie, true); assert.equal(v.team, 2); await until(() => own(g.P[1]).u.get(v.id)?.[4] === 1, 'the caught player is told');
+    const c = client(g.s.port); await c.open(); c.send({ t: 'join', name: 'Late' }); await until(() => c.last('welcome'), 'welcome'); c.send({ t: 'enter' }); await wait(150); assert.equal(c.last('start'), undefined); c.ws.close();
+    S.t = 180; const over = await until(() => g.P[0].last('over'), 'result'); assert.ok(over.winners.includes(g.P[0].id) && !over.winners.includes(v.id)); await g.end();
+  }),
+  t('moon snipers and rocket rumble: their weapons, their gravity, own rockets do not hurt', async () => {
+    const g = await party(2), S = await g.begin('moon', 8); assert.equal(S.grav, .32); assert.deepEqual(g.u(0).slots.map(w => w.n), ['pickaxe', 'sniper']); g.P[0].send({ t: 'stop' }); await until(() => g.P[0].last('over'), 'end'); await until(() => !g.P[0].last('lobby').running, 'lobby');
+    const R = await g.begin('rockets', 8), a = g.u(0); assert.equal(R.grav, 1); a.safe = 0; const hp = a.hp + a.sh; g.sim.hurt(a, 50, a, false, 'rocket'); assert.equal(a.hp + a.sh, hp);
+    a.x = R.arena.x + 500; await until(() => Math.hypot(a.x - R.arena.x, a.z - R.arena.z) <= 90, 'the arena keeps you in'); g.P[0].send({ t: 'leave' }); g.P[1].send({ t: 'leave' }); await until(() => !g.P[0].last('lobby').running, 'ends when nobody is left'); await g.end();
+  }),
+]);
 const locked = await createServer({ port: 0, code: '4321' });
 try {
   await t('a join code is required when set', async () => {

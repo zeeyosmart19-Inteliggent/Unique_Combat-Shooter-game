@@ -25,7 +25,7 @@ export function siteList(extra = []) {
 export function createServer({ host = '127.0.0.1', port = 8770, code = '', hz = 30, grace = GRACE_SECONDS, sites = siteList(), joinWait = JOIN_WAIT, log = () => {} } = {}) {
   const sim = createSim();
   const players = new Map();                  // id -> {id, token, name, outfit, sock, inMatch, gone, count, bad}
-  let nextId = 1, running = false, ticks = 0, bots = 20;
+  let nextId = 1, running = false, ticks = 0, mode = 'ffa', bots = sim.modes[mode].net[0];
 
   const web = http.createServer((req, res) => {
     // any page may ask whether the server is up (the game's own pages on another site do, to wake a sleeping cloud server)
@@ -40,7 +40,7 @@ export function createServer({ host = '127.0.0.1', port = 8770, code = '', hz = 
 
   const send = (p, msg) => p.sock && p.sock.send(JSON.stringify(msg));
   const hostId = () => [...players.values()].find(p => p.sock)?.id;
-  const lobby = () => { for (const p of players.values()) send(p, { t: 'lobby', you: p.id, host: hostId(), running, bots, players: [...players.values()].filter(q => q.sock).map(q => ({ id: q.id, name: q.name, playing: q.inMatch })) }); };
+  const lobby = () => { for (const p of players.values()) send(p, { t: 'lobby', you: p.id, host: hostId(), running, mode, bots, players: [...players.values()].filter(q => q.sock).map(q => ({ id: q.id, name: q.name, playing: q.inMatch, team: q.team || 0 })) }); };
 
   function join(sock, m) {
     if (code && clean(m.code) !== code) { /* both sides cleaned the same way, so a code typed with a symbol in it still matches */ sock.send(JSON.stringify({ t: 'refused', why: 'Wrong join code.' })); sock.close(); return null; }
@@ -63,16 +63,33 @@ export function createServer({ host = '127.0.0.1', port = 8770, code = '', hz = 
     return p;
   }
 
-  function startMatch(want) {
+  // the host chooses the next match; anything that is not a known online mode or a whole number is ignored
+  function setup(m) {
+    if (typeof m.mode === 'string' && m.mode !== mode && Object.hasOwn(sim.modes, m.mode) && sim.modes[m.mode].net) { mode = m.mode; bots = sim.modes[mode].net[0]; }
+    if (Number.isInteger(m.bots) && mode !== 'duel') bots = Math.min(sim.modes[mode].net[1], Math.max(0, m.bots));
+  }
+  const card = p => ({ id: p.id, name: p.name, outfit: p.outfit, mask: p.mask, team: p.team || 0 });
+
+  function startMatch(m) {
     const list = [...players.values()].filter(p => p.sock);
     if (running || !list.length) return;
-    bots = Math.min(39, Math.max(0, Number.isInteger(want) ? want : bots));
-    if (list.length + bots < 2) bots = 1;
-    sim.begin(list.map(p => ({ id: p.id, name: p.name, outfit: p.outfit, mask: p.mask })), bots);
+    setup(m);
+    let fill = bots;
+    if (mode === 'duel') { const side = n => list.filter(p => p.team === n).length, size = Math.min(MAX_PLAYERS / 2, Math.max(2, Math.ceil(list.length / 2), side(1), side(2))); fill = size * 2 - list.length; }   // practice bots make the sides even
+    else if (mode !== 'build' && list.length + fill < 2) fill = 1;
+    sim.begin(list.map(card), fill, mode);
     running = true; ticks = 0;
     for (const p of list) { p.inMatch = true; send(p, sim.fullState(p.id)); }
-    log(`match started: ${list.length} player(s), ${bots} bot(s)`);
+    log(`match started: ${mode}, ${list.length} player(s), ${fill} bot(s)`);
     lobby();
+  }
+
+  // joining a match that is already running, where the mode allows it
+  function enterMatch(p) {
+    if (!running || p.inMatch || !sim.enter(card(p))) return;
+    p.inMatch = true; const u = sim.info(p.id);
+    for (const q of players.values()) if (q.inMatch && q !== p) send(q, { t: 'unit', u });
+    send(p, sim.fullState(p.id)); log(`${p.name} entered the match`); lobby();
   }
 
   function finish() {
@@ -88,7 +105,7 @@ export function createServer({ host = '127.0.0.1', port = 8770, code = '', hz = 
   const clock = setInterval(() => {
     for (const p of players.values()) p.count = Math.max(0, p.count - 12);
     if (!running) return;
-    for (const p of players.values()) if (!p.sock && p.inMatch && p.gone && Date.now() - p.gone >= grace * 1000) { sim.leave(p.id); p.gone = 0; }
+    for (const p of players.values()) if (!p.sock && p.inMatch && p.gone && Date.now() - p.gone >= grace * 1000) { sim.leave(p.id); players.delete(p.id); }   // their place is free, and the old token no longer works
     sim.tick(step);
     if (++ticks % 2 === 0 || sim.result) { const view = sim.snapshot(); for (const p of players.values()) if (p.inMatch && p.sock) send(p, view(p.id)); }
     if (sim.result) finish();
@@ -109,7 +126,11 @@ export function createServer({ host = '127.0.0.1', port = 8770, code = '', hz = 
         let m; try { m = JSON.parse(text); } catch { return; }
         if (!m || typeof m !== 'object') return;
         if (!me) { if (m.t === 'join') me = join(sock, m); return; }
-        if (m.t === 'start') { if (me.id === hostId()) startMatch(m.bots); }
+        if (m.t === 'start') { if (me.id === hostId()) startMatch(m); }
+        else if (m.t === 'setup') { if (me.id === hostId() && !running) { setup(m); lobby(); } }
+        else if (m.t === 'team') { if ([0, 1, 2].includes(m.n) && !running) { me.team = m.n; lobby(); } }
+        else if (m.t === 'enter') enterMatch(me);
+        else if (m.t === 'stop') { if (running && me.id === hostId()) sim.stop(); }
         else if (m.t === 'leave') { if (running && me.inMatch) { sim.leave(me.id); me.inMatch = false; lobby(); } }
         else if (running && me.inMatch) sim.input(me.id, m);
       },

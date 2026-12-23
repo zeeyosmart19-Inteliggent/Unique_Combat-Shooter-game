@@ -414,10 +414,11 @@ const FS_PART=`precision mediump float;in vec4 vC;in float vB;out vec4 oC;unifor
 const VS_FX=`layout(location=0) in vec3 aP;layout(location=1) in vec4 aC;uniform mat4 uVP;out vec4 vC;void main(){vC=aC;gl_Position=uVP*vec4(aP,1.);}`;
 const FS_FX=`precision mediump float;in vec4 vC;out vec4 oC;uniform float uK;void main(){oC=vec4(pow(vC.rgb,vec3(2.2))*uK,vC.a);}`;
 const VS_STORM=`layout(location=0) in vec3 aP;uniform mat4 uVP;uniform vec4 uC;out vec3 vW;out float vY;
-void main(){vec3 w=vec3(uC.x+aP.x*uC.z,aP.y*uC.w-30.,uC.y+aP.z*uC.z);vW=w;vY=aP.y;gl_Position=uVP*vec4(w,1.);}`;
-const FS_STORM=`precision highp float;in vec3 vW;in float vY;out vec4 oC;${COMMON}
+void main(){vec3 w=vec3(uC.x+aP.x*uC.z,uC.w<0.?aP.y*26.-26.-uC.w:aP.y*uC.w-30.,uC.y+aP.z*uC.z);vW=w;vY=aP.y;gl_Position=uVP*vec4(w,1.);}`;
+const FS_STORM=`precision highp float;in vec3 vW;in float vY;out vec4 oC;uniform highp vec4 uC;${COMMON}
 void main(){vec3 p=vec3(vW.x*.025,vW.y*.03-uT*.22,vW.z*.025);float n=fb3(p),n2=fb3(p*2.6+vec3(0.,-uT*.3,uT*.05));
  vec3 c=mix(vec3(.10,.012,.28),vec3(1.1,.4,1.6),n2*n*1.4);c+=vec3(1.6,.9,2.4)*pow(max(0.,1.-abs(n2-.5)*14.),3.)*.5;float a=(.30+.45*n)*(1.-smoothstep(.55,1.,vY));float dd=length(vW-uEye);a*=(.35+.65*smoothstep(3.,30.,dd))*(1.-.94*smoothstep(50.,380.,dd));
+ if(uC.w<0.){c=vec3(.05,.75,.68)*(.5+n+.9*pow(max(0.,1.-abs(n2-.5)*9.),2.));a*=1.15;}
  oC=vec4(outc(c),a);}`;
 
 function mkProg(vs,fs,head=''){const H='#version 300 es\n'+head;

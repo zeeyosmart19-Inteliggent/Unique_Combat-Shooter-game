@@ -176,7 +176,7 @@ function render(t,dt){hiBudget=1;if(S&&typeof waterTick==='function')waterTick(M
   for(const l of S.loot){if(l.it.k!=='gun'||Math.abs(l.x-e[0])>90||Math.abs(l.z-e[2])>90)continue;const c=RAR[l.it.r].c,h=1.5+l.it.r*.8;quad([l.x,l.y,l.z],[l.x,l.y+h,l.z],.16,[c[0],c[1],c[2],.55],[c[0],c[1],c[2],0])}
   if(q){use(PFX);setU(PFX,'uVP',VP);setU(PFX,'uK',POST.on?4:1);gl.disable(gl.CULL_FACE);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.bindBuffer(gl.ARRAY_BUFFER,dynBuf);gl.bufferData(gl.ARRAY_BUFFER,fxData.subarray(0,q*42),gl.DYNAMIC_DRAW);gl.vertexAttribPointer(PFX.A.aP,3,gl.FLOAT,false,28,0);gl.vertexAttribPointer(PFX.A.aC,4,gl.FLOAT,false,28,12);gl.drawArrays(gl.TRIANGLES,0,q*6)}
   // storm wall
-  gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.disable(gl.CULL_FACE);use(PST);setU(PST,'uC',S.arena?[S.arena.x,S.arena.z,S.arena.r,90]:[R.x,R.z,R.r,360]); /* or the fence round an arena */gl.bindBuffer(gl.ARRAY_BUFFER,stormBuf.b);gl.vertexAttribPointer(PST.A.aP,3,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLES,0,stormBuf.n);
+  gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.disable(gl.CULL_FACE);use(PST);setU(PST,'uC',S.arena?[S.arena.x,S.arena.z,S.arena.r,-Math.max(1,ground(S.arena.x,S.arena.z)+10)]:[R.x,R.z,R.r,360]); /* or the fence round an arena: a height below 0 means a low fence with its top there */gl.bindBuffer(gl.ARRAY_BUFFER,stormBuf.b);gl.vertexAttribPointer(PST.A.aP,3,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLES,0,stormBuf.n);
   gl.depthMask(true);gl.enable(gl.CULL_FACE)}
  gl.disable(gl.BLEND);
  if(POST.on){const sd=V3.dot(CAM.fwd,SUN),x=V3.dot(right,SUN)/(sd*ty*W/H),y=V3.dot(up,SUN)/(sd*ty);postRun(W,H,t,[x*.5+.5,y*.5+.5],sd>.05?smooth(.1,.75,sd)*.42:0,1.1,OW,OH);

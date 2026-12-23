@@ -2,8 +2,9 @@
 /* Server side of an online match. Runs after the game scripts, inside the same scope (see sim.mjs).
    Clients send what they are pressing and where they look. Movement, hits, damage, loot and storm are all decided here. */
 let EV=[],ACTOR=null;                       // events for this snapshot; the human being simulated right now
-function ally(){return false}               // every player for themself
-function setupMode(){S.mode={...MODES.solo,sky:true}}       // online, people always come back from the sky; the match ends when the bots are out
+let NEXTMODE='ffa';                         // the mode of the next match, a key of MODES
+function ally(a,b){return !!(a&&b&&a!==b&&a.team&&a.team===b.team)}
+function setupMode(){const M=S.mode=MODES[NEXTMODE];S.modeId=NEXTMODE;S.score=[0,0];if(!M.storm){S.ring.next=1e9;S.ship=null}}       // the mode's own set-up runs at the end of begin(), when everybody is there
 function makeLook(){return{}}
 function freeLook(){}
 function toast(t){if(ACTOR)EV.push({to:ACTOR.id,e:'toast',t:String(t)})}
@@ -16,14 +17,23 @@ const humans=new Map();                     // id -> unit
 const r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 // ---------- record what happens so clients can show and hear it
 const _hurt=hurt;hurt=function(u,d,by,head,wn,at){if(u.dead||d<=0)return;const sh=u.sh,hp=u.hp;_hurt(u,d,by,head,wn,at);const dealt=Math.round(sh-u.sh+hp-Math.max(0,u.hp));
- if(by&&!by.bot&&by!==u){const p=at||[u.x,u.y+1.4,u.z];EV.push({to:by.id,e:'hit',p:p.map(r2),v:dealt,head:!!head,kill:u.dead,sh:sh>0&&u.hp===hp})}
- if(!u.bot)EV.push({to:u.id,e:'hurt',from:by?[r2(by.x),r2(by.z)]:null})};
+ if(by&&!by.bot&&by!==u&&dealt>0){const p=at||[u.x,u.y+1.4,u.z];EV.push({to:by.id,e:'hit',p:p.map(r2),v:dealt,head:!!head,kill:u.dead,sh:sh>0&&u.hp===hp})}
+ if(!u.bot&&dealt>0)EV.push({to:u.id,e:'hurt',from:by?[r2(by.x),r2(by.z)]:null})};
 const _kill=kill;kill=function(u,by,wn){const was=u.dead;_kill(u,by,wn);if(!was)EV.push({e:'elim',id:u.id,by:by&&by!==u?by.id:0})};
-const _shoot=shoot;shoot=function(u,aim){const from=S.tracers.length,flying=S.rockets.length;_shoot(u,aim);const w=u.slots[u.cur],g=GUN[w.n],r=S.rockets[flying];if(r)r.rid=S.nextId++;
+const _shoot=shoot;shoot=function(u,aim){u.safe=0;const from=S.tracers.length,flying=S.rockets.length;_shoot(u,aim);const w=u.slots[u.cur],g=GUN[w.n],r=S.rockets[flying];if(r)r.rid=S.nextId++;
  EV.push({e:'shot',id:u.id,w:w.n,o:muzzle(u).map(r2),b:S.tracers.slice(from).map(t=>t.b.map(r2)),p:g.pel?1:0,rid:r?r.rid:0})};
 const _place=place;place=function(u,kind,at){return humans.has(u.id)&&!at?false:_place(u,kind,at)};   // people build only through 'do' messages
 const _swing=swing;swing=function(u){const ready=u.cd<=0;_swing(u);if(ready)EV.push({e:'swing',id:u.id})};
 const _explode=explode;explode=function(p,r){EV.push({e:'boom',p:p.map(r2),rad:r.rad,rid:r.rid||0});_explode(p,r)};
+// ---------- the small modes (game/arenas.js) on the server
+levelNote=()=>{};                            // each client says it from the numbers it gets
+// someone starts again on the ground: their computer has to look the right way and forget where it thought it was
+const spawned=u=>{if(!humans.has(u.id))return;Object.assign(u.input,{yaw:u.yaw,pitch:0,view:null,clicked:false});u.ctl=freshCtl();EV.push({to:u.id,e:'spawn',x:r2(u.x),y:r2(u.y),z:r2(u.z),yaw:r3(u.yaw)})};
+const _arenaSpawn=arenaSpawn;arenaSpawn=function(u,side){_arenaSpawn(u,side);spawned(u)};
+const _homeSpawn=homeSpawn;homeSpawn=function(u,i){_homeSpawn(u,i);spawned(u)};
+// everybody's result. winners: ids of the people and bots who won
+finish=function(won){if(S.result)return;S.over=true;const W=inPlay().filter(won),team=S.mode.own==='duel'||S.mode.own==='infect',last=inPlay().length+1;
+ S.result={mode:S.modeId,winner:W.length?W[0].name:null,winners:W.map(u=>u.id),table:[...humans.values()].map(u=>({id:u.id,name:u.name,place:W.includes(u)?1:u.gone?last:team?2:S.mode.own?Math.max(W.length?2:1,rankOf(u)):u.place||1,kills:u.kills,dmg:Math.round(u.dmg),lvl:u.lvl||0}))}};
 // ---------- human control: swap each player's own input into the game's single-player slots, then run the normal update
 const CTL=['build','bloom','lookT','stepT','aim','aimHit','camEye','near','nearK','sprintOn','shiftWas','shake','hurtT'];
 const freshCtl=()=>({build:0,bloom:0,lookT:-9,stepT:0,aim:null,aimHit:null,camEye:null,near:null,nearK:null,sprintOn:false,shiftWas:false,shake:0,hurtT:-9});
@@ -92,18 +102,24 @@ function input(id,m){const u=humans.get(id);if(!u||u.dead||!m||typeof m!=='objec
  else if(m.t==='do')act(u,m);
  else if(m.t==='crouch'){if(u.state==='ground'&&!u.veh)u.crouch=!!m.on}}
 // ---------- match
-function begin(players,bots){resetTrees();humans.clear();EV=[];SET.bots=bots;S=S||null;start();
+const person=(u,pl)=>{Object.assign(u,{id:pl.id,name:pl.name,outfit:pl.outfit,side:pl.team||0,mask:typeof maskOK==='function'&&maskOK(pl.mask)?pl.mask:null});
+ u.input={yaw:u.yaw,pitch:u.pitch,keys:{},mouse:{l:false,r:false},clicked:false,release:new Set()};u.ctl=freshCtl();humans.set(pl.id,u);return u};
+function begin(players,bots,mode){NEXTMODE=mode&&Object.hasOwn(MODES,mode)&&MODES[mode].net?mode:'ffa';resetTrees();humans.clear();EV=[];SET.bots=bots;S=S||null;start();
  const first=S.p;S.p=dummy;S.units=S.units.filter(u=>u!==first);
- const all=players.map((pl,i)=>{const u=i?mkUnit(false,pl.name):first;Object.assign(u,{id:pl.id,name:pl.name,outfit:pl.outfit,mask:typeof maskOK==='function'&&maskOK(pl.mask)?pl.mask:null,x:S.ship.x,y:S.ship.y,z:S.ship.z,yaw:first.yaw,pitch:-.25,state:'ship'});
-  u.input={yaw:u.yaw,pitch:u.pitch,keys:{},mouse:{l:false,r:false},clicked:false,release:new Set()};u.ctl=freshCtl();humans.set(pl.id,u);return u});
+ const all=players.map((pl,i)=>{const u=i?mkUnit(false,pl.name):first;Object.assign(u,{yaw:first.yaw,pitch:-.25});if(S.ship)Object.assign(u,{x:S.ship.x,y:S.ship.y,z:S.ship.z,state:'ship'});return person(u,pl)});
  S.units.forEach((u,i)=>{u.id=1000+i;u.outfit=typeof botOutfit==='function'?botOutfit():BOT_OUTFITS[Math.floor(Math.random()*BOT_OUTFITS.length)];u.mask=typeof botMask==='function'?botMask():null});S.units.unshift(...all);
- S.nextId=1;S.sent={loot:new Map(),pieces:new Map(),trees:new Set(),crates:new Set(),veh:[],feed:0};S.result=null}
+ S.nextId=1;S.sent={loot:new Map(),pieces:new Map(),trees:new Set(),crates:new Set(),veh:[],feed:0,own:new Map(),line:''};S.result=null;if(S.mode.own)setupOwn(S.mode)}
+// someone joins, or comes back to, a match that is already running (modes with late: true)
+function enter(pl){if(!S||S.result||!S.mode.late)return false;let u=humans.get(pl.id);if(u&&!u.gone)return false;
+ if(u)Object.assign(u,{gone:false,dead:true});else{u=mkUnit(false,pl.name);person(u,pl);Object.assign(u,{team:0,lvl:0,zombie:false});S.units.unshift(u)}
+ if(S.arena)arenaSpawn(u);else if(S.mode.own==='build'){Object.assign(u,{dead:false,hp:100,reT:0});homeSpawn(u,1+S.units.indexOf(u))}else respawnSky(u);
+ S.feed.unshift({s:`${u.name} joined`,t:S.t});return true}
 const BOT_OUTFITS=OUTFITS.map(o=>o.id);
-function tick(dt){if(!S||S.result)return;step(dt);remember();S.parts.length=0;S.dmgN.length=0;
+function tick(dt){if(!S||S.result)return;step(dt);remember();S.parts.length=0;S.dmgN.length=0;if(S.result)return;
+ if(S.mode.own){if(!inPlay().some(u=>!u.bot))finish(()=>false);return}
  const alive=S.units.filter(u=>!u.dead||u.reT),people=alive.filter(u=>!u.bot);
- if(alive.length<=1||!people.length){S.over=true;const win=alive.length===1?alive[0]:null;if(win)win.place=1;
-  S.result={winner:win?win.name:null,table:[...humans.values()].map(u=>({id:u.id,name:u.name,place:u.place||1,kills:u.kills,dmg:Math.round(u.dmg)}))}}}
-function leave(id){const u=humans.get(id);if(u&&!u.dead){u.slots=u.slots.slice(0,7);kill(u,null,null)}if(u)u.reT=0;   // someone who left does not drop back in
+ if(alive.length<=1||!people.length)finish(u=>alive.length===1&&u===alive[0])}
+function leave(id){const u=humans.get(id);if(u)u.gone=true;if(u&&!u.dead){u.slots=u.slots.slice(0,7);kill(u,null,null)}if(u)u.reT=0;   // someone who left does not drop back in
 }
 function idle(id){const u=humans.get(id);if(u){u.input.keys={};u.input.mouse={l:false,r:false}}}
 // ---------- what clients are told
@@ -122,21 +138,28 @@ function changes(){const s=S,c={loot:[],lootGone:[],pieces:[],piecesGone:[],tree
  s.vehicles.forEach((v,i)=>{const row=vehRow(v,i),key=row.join();if(s.sent.veh[i]!==key){s.sent.veh[i]=key;c.veh.push(row)}});
  c.feed=s.feed.filter(f=>f.t>s.sent.feed).map(f=>f.s).reverse();if(s.feed.length)s.sent.feed=s.feed[0].t;s.feed.length=Math.min(s.feed.length,8);
  return c}
+// the numbers of a mode, when they change: s the two teams' rounds, r [round, over?], u rows [id, eliminations, weapon step, team, infected?, left?]
+const ownRow=u=>[u.id,u.kills,u.lvl||0,u.team||0,u.zombie?1:0,u.gone?1:0];
+function ownState(all){if(!S.mode.own)return undefined;const o={},line=JSON.stringify([S.score,S.round?[S.round.n,S.round.over?1:0]:null]);
+ if(all||S.sent.line!==line)[o.s,o.r]=JSON.parse(line);if(all)return{...o,u:S.units.map(ownRow)};S.sent.line=line;
+ const rows=S.units.map(ownRow).filter(r=>{const k=r.join();if(S.sent.own.get(r[0])===k)return false;S.sent.own.set(r[0],k);return true});if(rows.length)o.u=rows;return o.s||o.u?o:undefined}
+const unitInfo=u=>({id:u.id,name:u.name,outfit:u.outfit,mask:u.mask||null,bot:u.bot});
 function selfState(u){const c=u.chan;return{hp:Math.ceil(u.hp),sh:Math.round(u.sh),slots:u.slots.map(w=>w&&{n:w.n,r:w.r,ammo:w.ammo}),cur:u.cur,mats:u.mats,med:u.med,cell:u.cell,rl:r2(Math.max(0,u.rl)),chan:c&&{k:c.k,t:r2(c.t),dur:c.dur,n:c.n||0,food:c.food},sel:u.input.sel||0,
- kills:u.kills,dmg:Math.round(u.dmg),state:u.state,dead:u.dead,place:u.place||0,veh:u.veh?S.vehicles.indexOf(u.veh):-1,seat:u.seat||0,crouch:u.crouch,air:!!u.air,build:u.ctl.build,v:[r2(u.vx),r2(u.vy),r2(u.vz)],ack:u.input.seq?[u.input.seq,r3(S.t-u.input.seqAt)]:null}}
+ kills:u.kills,dmg:Math.round(u.dmg),state:u.state,dead:u.dead,place:u.place||0,veh:u.veh?S.vehicles.indexOf(u.veh):-1,seat:u.seat||0,crouch:u.crouch,air:!!u.air,build:u.ctl.build,v:[r2(u.vx),r2(u.vy),r2(u.vz)],ack:u.input.seq?[u.input.seq,r3(S.t-u.input.seqAt)]:null,back:u.dead&&u.reT?r2(Math.max(0,u.reT-S.t)):undefined}}
 function unitRow(u){const w=u.slots[u.cur]||{n:'pickaxe',r:0};const flags=(u.crouch?1:0)|(u.air?2:0)|(u.dead?4:0)|(u.ads?8:0)|(u.dive?16:0);
  return[u.id,r2(u.x),r2(u.y),r2(u.z),r3(u.yaw),r3(u.pitch),flags,u.state,w.n,w.r||0,u.veh?S.vehicles.indexOf(u.veh):-1,u.seat||0,emoteCode(u)]}
 function snapshot(){const s=S,R=s.ring,sh=s.ship,ch=changes(),events=EV;EV=[];
- const base={t:'s',time:r3(s.t),ring:[r2(R.x),r2(R.z),r2(R.r),R.i,R.shrink?1:0,r2(R.next),r2(R.ts||0),r2(R.tx),r2(R.tz),r2(R.tr)],ship:sh?[r2(sh.x),sh.y,r2(sh.z),r3(sh.dx),r3(sh.dz)]:null,
+ const base={t:'s',time:r3(s.t),own:ownState(false),ring:[r2(R.x),r2(R.z),r2(R.r),R.i,R.shrink?1:0,r2(R.next),r2(R.ts||0),r2(R.tx),r2(R.tz),r2(R.tr)],ship:sh?[r2(sh.x),sh.y,r2(sh.z),r3(sh.dx),r3(sh.dz)]:null,
   alive:s.units.filter(u=>!u.dead).length,drops:(s.drops||[]).map(d=>[r2(d.x),r2(d.y),r2(d.z),d.landed?1:0,d.open?1:0]),rockets:s.rockets.map(k=>[r2(k.p[0]),r2(k.p[1]),r2(k.p[2]),r2(k.v[0]),r2(k.v[1]),r2(k.v[2]),k.grenade?1:0,k.rid||0,k.owner?k.owner.id:0,r3(k.t)]),...ch};
  const rows=s.units.map(u=>[u,unitRow(u)]);
  return id=>{const me=humans.get(id),view=me&&!me.dead?me:me&&me.lastBy&&!me.lastBy.dead?me.lastBy:s.units.find(u=>!u.dead)||me;
   // players far outside draw range are not drawn, so only real players' places are sent for their name labels
   const near=rows.filter(([u])=>u===me||u.state==='ship'||Math.hypot(u.x-view.x,u.z-view.z)<420).map(r=>r[1]),sent=new Set(near.map(r=>r[0]));
   const tags=[...humans.values()].filter(u=>u!==me&&!u.dead&&!sent.has(u.id)).map(u=>[u.id,r2(u.x),r2(u.y),r2(u.z)]);
-  return{...base,units:near,tags,self:me?selfState(me):null,ev:events.filter(e=>!e.to||e.to===id).map(({to,...e})=>e)}}}
+  const team=me&&s.round?s.units.filter(u=>ally(u,me)&&!u.gone).map(u=>[u.id,Math.ceil(Math.max(0,u.hp))]):undefined;   // only your own side's health
+  return{...base,mates:team,units:near,tags,self:me?selfState(me):null,ev:events.filter(e=>!e.to||e.to===id).map(({to,...e})=>e)}}}
 // everything a client needs when the match starts or when it reconnects
 function fullState(id){const s=S,me=humans.get(id);if(me)me.input.sel=0;for(const l of s.loot)l.nid=l.nid||s.nextId++;for(const b of s.pieces)b.nid=b.nid||s.nextId++;
- return{t:'start',you:id,units:s.units.map(u=>({id:u.id,name:u.name,outfit:u.outfit,mask:u.mask||null,bot:u.bot})),vehicles:s.vehicles.map(v=>({type:v.type,x:r2(v.x),z:r2(v.z),yaw:r3(v.yaw)})),
+ return{t:'start',you:id,mode:s.modeId,arena:s.arena?[r2(s.arena.x),r2(s.arena.z),s.arena.r]:null,own:ownState(true),units:s.units.map(unitInfo),vehicles:s.vehicles.map(v=>({type:v.type,x:r2(v.x),z:r2(v.z),yaw:r3(v.yaw)})),
   loot:s.loot.map(lootRow),pieces:s.pieces.map(pieceRow),trees:trees.flatMap((t,i)=>t.dead?[i]:[]),crates:s.crates.flatMap((c,i)=>c.open?[i]:[]),veh:s.vehicles.map(vehRow),doors:DOORS.flatMap(d=>d.open!==d.def?[[d.i,d.open?1:0]]:[]),time:r3(s.t)}}
-const HOST={begin,tick,input,leave,idle,snapshot,fullState,get result(){return S&&S.result},get state(){return S},humans,canSee,heightAt,ground,doors:DOORS,eliminate:(u,by)=>kill(u,by||null,null)};   // eliminate: for tests and server tools only, never reachable from a client
+const HOST={begin,enter,modes:MODES,stop:()=>S&&finish(()=>false),info:id=>unitInfo(humans.get(id)),tick,input,leave,idle,snapshot,fullState,get result(){return S&&S.result},get state(){return S},humans,canSee,heightAt,ground,doors:DOORS,eliminate:(u,by)=>kill(u,by||null,null),hurt:(...a)=>hurt(...a)};   // eliminate and hurt: for tests and server tools only, never reachable from a client

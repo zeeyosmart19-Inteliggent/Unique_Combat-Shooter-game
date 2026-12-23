@@ -1,7 +1,7 @@
 'use strict';
 /* Respawn from the sky: when you are eliminated in a battle mode, you drop back in a few seconds later, high above a quiet part of
    the island with the umbrella (glider) already open, a fresh loadout and starting wood. No airship and no "match over" screen.
-   The match still ends when every bot is out. Which modes do this is set by sky and botsBack in MODES (config.js); in Battle Royale you have one life. Online matches always do it.
+   The match still ends when every bot is out. Which modes do this is set by sky and botsBack in MODES (config.js); in Battle Royale you have one life.
    Loaded by the browser game and by the online server (net/sim.mjs), which runs the same rule for every player. */
 const RESPAWN={delay:3,height:110,shield:50,minFoe:70,radius:440};
 // does this unit come back from the sky when it is eliminated?

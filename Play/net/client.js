@@ -13,6 +13,7 @@ function netJoin(name,code){if(NET.ws)return;if(!WORLD_READY){NET.note='The isla
   else if(m.t==='lobby'){NET.lobby=m;renderNet()}
   else if(m.t==='refused'){NET.note=m.why}
   else if(m.t==='start')netStart(m);
+  else if(m.t==='unit'){if(NET.live)netEnter(m.u)}
   else if(m.t==='s'){if(NET.live)netApply(m)}
   else if(m.t==='over')netOver(m)};
  ws.onclose=()=>{NET.ws=null;NET.lobby=null;if(NET.live){netEnd();NET.note='Lost the connection. Join again within 30 seconds to get back into the match.'}else if(NET.note==='Connecting…')NET.note='Could not reach the game server.';renderNet()};
@@ -20,13 +21,23 @@ function netJoin(name,code){if(NET.ws)return;if(!WORLD_READY){NET.note='The isla
 function netLeave(){if(!NET.ws)return;netSend({t:'leave'});NET.ws.onclose=null;NET.ws.close();NET.ws=null;NET.lobby=null;NET.live=false;sessionStorage.removeItem('uc_token');renderNet()}
 function renderNet(){const el=$('online');if(!el)return;const L=NET.lobby;let h='<h3>ONLINE</h3>';
  if(!NET.ws)h+=`<input id="n-name" maxlength="16" placeholder="Your name" value="${esc(localStorage.getItem('uc_name')||'')}"><input id="n-code" maxlength="16" placeholder="Join code (if any)" size="14"><button class="alt" id="n-join">Join</button>`;
- else if(L){h+=`<div class="who">${L.players.map(p=>`<span>${esc(p.name)}${p.id===L.host?' ★':''}${p.playing?' · playing':''}</span>`).join('')}</div>`;
-  h+=L.running?'<p>A match is in progress. You will be in the next one.</p>':L.host===L.you?`<label>Bots <input id="n-bots" type="number" min="0" max="39" value="${L.bots}"></label><button id="n-start">Start match</button>`:'<p>Waiting for ★ to start.</p>';
+ else if(L){h+=`<div class="who">${L.players.map(p=>`<span>${esc(p.name)}${p.id===L.host?' ★':''}${p.playing?' · playing':''}${L.mode==='duel'&&p.team?' · side '+p.team:''}</span>`).join('')}</div>`;
+  // a server from before the online modes sends no mode: it plays its one kind of match
+  const M=MODES[L.mode],host=L.host===L.you,me=L.players.find(p=>p.id===L.you)||{},duel=L.mode==='duel';
+  if(!M)h+='<p>The online server still runs an older version, without the mode choice.</p>';
+  else if(L.running||!host)h+=`<p>${M.icon} <b>${esc(M.name)}</b> · ${esc(M.desc)}</p>`;
+  else h+=`<div class="nmodes">${Object.entries(MODES).filter(([,m])=>m.net).map(([k,m])=>`<button class="alt${k===L.mode?' on':''}" data-net="${k}">${m.icon} ${m.name}</button>`).join('')}</div><p>${esc(M.desc)}</p>`;
+  if(duel&&!L.running)h+=`<div class="nmodes">${['Any side','Side 1','Side 2'].map((t,i)=>`<button class="alt${(me.team||0)===i?' on':''}" data-side="${i}">${t}</button>`).join('')}</div><p>Practice bots fill the empty places, so both sides are even.</p>`;
+  h+=L.running?(M&&M.late?'<button id="n-enter">Join the match</button>':'<p>A match is in progress. You will be in the next one.</p>')+(M&&host?'<button class="alt" id="n-stop">End the match</button>':''):host?`${duel||M&&!M.net[1]?'':`<label>Bots <input id="n-bots" type="number" min="0" max="${M?M.net[1]:39}" value="${L.bots}"></label>`}<button id="n-start">Start match</button>`:'<p>Waiting for ★ to start.</p>';
   h+='<button class="alt" id="n-leave">Leave</button>'}
  if(NET.note)h+=`<p>${esc(NET.note)}</p>`;el.innerHTML=h;
  const on=(id,fn)=>{if($(id))$(id).onclick=fn};
  on('n-join',()=>netJoin($('n-name').value.trim()||'Player',$('n-code').value.trim()));
- on('n-start',()=>netSend({t:'start',bots:Math.round(+$('n-bots').value)}));on('n-leave',netLeave)}
+ const bots=()=>$('n-bots')?{bots:Math.round(+$('n-bots').value)}:{};
+ if($('n-bots'))$('n-bots').onchange=()=>netSend({t:'setup',...bots()});
+ el.querySelectorAll('[data-net]').forEach(b=>b.onclick=()=>netSend({t:'setup',mode:b.dataset.net}));el.querySelectorAll('[data-side]').forEach(b=>b.onclick=()=>netSend({t:'team',n:+b.dataset.side}));
+ on('n-enter',()=>netSend({t:'enter'}));on('n-stop',()=>netSend({t:'stop'}));
+ on('n-start',()=>netSend({t:'start',...bots()}));on('n-leave',netLeave)}
 // ---------- prediction: walk, fall, glide, drive and shoot on this computer at once, then correct towards the server's answer
 const PRED={on:null,veh:null,hist:[],fix:[0,0,0,0],local:false,sent:new Map(),seq:0,jump:false,release:false,sprint:false,shiftWas:false,error:0,differ:0,vel:null};
 const PCFG={ground:{ease:8,snap:4,ok:.12},air:{ease:3,snap:40,ok:.25},veh:{ease:5,snap:14,ok:.2},keep:2000,stateWait:1};
@@ -45,6 +56,7 @@ function predict(dt){const p=S.p,kind=predictable(p);
  if(kind==='veh'){o.th=mf;o.st=mr;o.hb=!!key(' ');o.boost=on&&!!sprinting();o.driver=p;
   const n=Math.max(1,Math.ceil(dt*30-.01));for(let i=0;i<n;i++)vehPhys(o,dt/n);PRED.jump=false}
  else if(p.state==='ground'){groundMove(p,mf||mr?mx:0,mf||mr?mz:0,walkSpeed(p,mf,sprinting()),dt);
+  if(S.arena)arenaHold(p);
   if(PRED.jump&&!p.air){PRED.jump=false;p.vy=p.swim?4:7.4;p.air=true;p.crouch=false}
   if(!p.air)for(const q of pads())if(Math.abs(p.x-q.x)<JUMP.radius&&Math.abs(p.z-q.z)<JUMP.radius&&Math.abs(p.y-q.y)<.7){launch(p);break}}
  else{const want=PRED.jump;PRED.jump=false;airMove(p,dt,mx,mz,!!key('w')&&p.state==='fall',want)}
@@ -86,17 +98,29 @@ function netPiece(r){const[nid,kind,x0,x1,y0,y1,z0,z1,t,dir,max,born,hp,ed]=r;le
 function netUnit(u){const def=OUTFITS.some(o=>o.id===u.outfit)?u.outfit:'coast',look=makeLook(def,u.id===NET.id);look.mask=typeof maskOK==='function'&&maskOK(u.mask)?u.mask:null;
  return{id:u.id,name:u.name,bot:u.bot,look,x:0,y:200,z:0,vx:0,vy:0,vz:0,yaw:0,pitch:0,hp:100,sh:50,slots:[{n:'pickaxe'}],cur:0,mats:0,med:0,cell:0,kills:0,dmg:0,cd:0,rl:0,chan:null,crouch:false,ads:false,
   anim:{ph:0,swing:0,kick:0},air:false,gb:null,state:'ship',dead:false,deathT:-9,veh:null,seat:0,unsent:true}}
+// ---------- modes: what each one looks like here. The server keeps the score and sends it when it changes
+function netEnter(u){if(!u||u.id===NET.id)return;const old=NET.units.get(u.id);if(old)return;const n=netUnit(u);n.x=n.z=1e4;NET.units.set(u.id,n);S.units.push(n)}   // someone joined while the match runs
+function netOwn(o,first){const p=S.p;if(!o)return;
+ for(const[id,kills,lvl,team,zombie,gone]of o.u||[]){const u=NET.units.get(id);if(!u)continue;const was={lvl:u.lvl,zombie:u.zombie};Object.assign(u,{lvl,team,zombie:!!zombie,gone:!!gone});if(u!==p)u.kills=kills;else if(!first){
+  if(lvl>was.lvl&&lvl<LADDER.length)levelNote(u);if(zombie&&!was.zombie)showBig('YOU ARE INFECTED · CATCH THE OTHERS')}}
+ if(o.s){const mine=p.team===2?[o.s[1],o.s[0]]:o.s,old=S.score,R=o.r,was=S.round;S.score=mine;if(R)S.round={n:R[0],over:R[1]};
+  if(R&&!first){if(R[1]&&!was.over)showBig(mine[0]>old[0]?'ROUND WON':mine[1]>old[1]?'ROUND LOST':'DRAW');else if(R[0]>was.n)showBig('ROUND '+R[0])}}}
+function netMode(m){const M=MODES[m.mode];S.mode=M?{...M}:{...S.mode,sky:true};S.modeId=M?m.mode:'solo';S.score=[0,0];S.round=m.own&&m.own.r?{n:0,over:0}:null;S.grav=M&&M.gravity||1;
+ S.arena=m.arena?{x:m.arena[0],z:m.arena[1],r:m.arena[2]}:null;if(S.arena)S.crates=[];if(!S.mode.storm)S.ship=null;netOwn(m.own,true)}
+// started again on the ground (small modes): stand there at once, facing the middle
+function netSpawn(e){const p=S.p;Object.assign(p,{x:e.x,y:e.y,z:e.z,yaw:e.yaw,pitch:0,vx:0,vy:0,vz:0,dead:false,air:false,state:'ground',crouch:false,veh:null,seat:0,emo:null,to:{x:e.x,y:e.y,z:e.z,yaw:e.yaw},from:{x:e.x,y:e.y,z:e.z,yaw:e.yaw},unsent:false});
+ predReset();PRED.local=true;PRED.vel=[0,0,0];trigReset();S.build=0;S.killer=S.spect=null;S.hurtFrom=null;NET.sent.crouch=false;NET.serverCrouch=null;showMsg(null)}
 function netStart(m){NET.id=m.you;const keep={mode:SET.mode,bots:SET.bots};SET.mode='solo';SET.bots=0;
  for(const t of trees)if(t.dead){t.dead=false;t.solid.dead=false;sAdd(t.solid);t.item.alive=true;t.item.c.dirty=true}
- start();S.mode={...S.mode,sky:true};SET.mode=keep.mode;SET.bots=keep.bots;
+ start();SET.mode=keep.mode;SET.bots=keep.bots;
  for(const v of S.vehicles)sDel(v.solid);
  NET.units=new Map(m.units.map(u=>[u.id,netUnit(u)]));NET.loot=new Map();NET.pieces=new Map();NET.buf=[];NET.time=m.time;NET.serverCrouch=null;NET.sel=0;NET.killerId=0;NET.sent={cur:0};NET.live=true;NET.fresh=true;NET.ghosts=[];
  const me=NET.units.get(m.you);for(const u of S.units)freeLook(u.look);
- S.net=true;S.t=m.time;S.p=me;S.units=[...NET.units.values()];S.vehicles=m.vehicles.map(v=>mkVeh(v));S.loot=[];
+ S.net=true;S.t=m.time;S.p=me;S.units=[...NET.units.values()];netMode(m);S.vehicles=m.vehicles.map(v=>mkVeh(v));S.loot=[];
  for(const r of m.loot){const l=lootFrom(r);NET.loot.set(l.nid,l);S.loot.push(l)}
  resetDoors();netDoors(m.doors);for(const r of m.pieces)netPiece(r);netTrees(m.trees,false);for(const i of m.crates)if(S.crates[i])S.crates[i].open=true;for(const r of m.veh)netVeh(r,true);
  predReset();trigReset();actReset();PRED.sent.clear();PRED.sprint=PRED.shiftWas=false;
- showMsg('Online match · SPACE to jump from the drop ship')}
+ if(S.ship)showMsg('Online match · SPACE to jump from the drop ship');else note5(S.mode.own==='build'?'Build anything you like together · G edits a piece':S.mode.desc)}
 // door changes from the server; a door we are still waiting to hear about keeps the way we swung it
 function netDoors(list){if(!Array.isArray(list))return;for(const[i,o]of list){const d=DOORS[i];if(d&&!ACT.wait.some(w=>w.a==='door'&&w.i===i))setDoor(d,!!o)}}
 function netTrees(list,fx){for(const i of list){const t=trees[i];if(!t||t.dead)continue;t.dead=true;sDel(t.solid);t.item.alive=false;t.item.c.dirty=true;if(fx)burst(t.x,t.y+3,t.z,'leaves',40)}}
@@ -134,6 +158,7 @@ function netApply(m){const p=S.p,R=S.ring;NET.time=m.time;NET.alive=m.alive;
  for(const v of S.vehicles)v.seats.fill(null);for(const u of S.units)if(u.veh&&!u.dead)u.veh.seats[u.seat]=u;
  if(!seatWait&&PRED.on==='veh'&&p.veh&&p.veh===PRED.veh&&p.veh.srv&&m.self)reconcile(p.veh.srv,m.self.ack);
  for(const s of m.feed){const me=s.includes(p.name);S.feed.unshift({s:esc(s),t:S.t,me})}S.feed.length=Math.min(S.feed.length,8);
+ netOwn(m.own);for(const[id,hp]of m.mates||[]){const u=NET.units.get(id);if(u)u.hp=hp}
  for(const e of m.ev)netEvent(e);
  S.rockets=m.rockets.map(shellRow).filter(Boolean).concat(SHELLS.mine);
  if(m.self)netSelf(m.self)}
@@ -146,7 +171,8 @@ function netSelf(s){const p=S.p,was=p.state;PRED.vel=s.v;p.hp=s.hp;p.sh=s.sh;p.s
  actSelf(s);
  {const w=p.slots[p.cur];if(w&&GUN[w.n])w.ammo=Math.max(0,w.ammo-TRIG.shots.filter(s=>s.w===w.n).length)}   // shots fired here that the server has not answered yet
  if(!actWaiting('enter','exit')){const veh=s.veh>=0?S.vehicles[s.veh]:null;p.seat=s.seat;if(veh&&!p.veh){p.yaw=veh.yaw;p.pitch=-.16;S.lookT=-9;S.build=0}p.veh=veh}
- if(s.dead&&!p.dead){p.deathT=S.t;S.specT=S.t;S.killer=NET.units.get(NET.killerId)||null;showMsg('Eliminated · watching')}p.dead=s.dead;if(s.dead)p.hp=0;if(s.place)p.place=s.place;
+ if(s.dead&&!p.dead){p.deathT=S.t;S.specT=S.t;S.killer=NET.units.get(NET.killerId)||null;showMsg(S.round?'Out until the next round':'Eliminated · watching')}
+ if(s.dead&&s.back!=null)showMsg(`${S.arena?'Back in':'Dropping back in from the sky in'} ${Math.max(1,Math.ceil(s.back))}…`);else if(p.dead&&!s.dead){S.killer=null;showMsg(s.state==='glide'?'Back in the sky · steer with WASD':null)}p.dead=s.dead;if(s.dead)p.hp=0;if(s.place)p.place=s.place;
  if(s.crouch!==NET.serverCrouch){NET.serverCrouch=s.crouch;p.crouch=s.crouch;NET.sent.crouch=s.crouch}
  if(was==='ship'&&p.state==='fall'){[p.vx,p.vy,p.vz]=s.v;showMsg('Hold W to dive · SPACE opens the glider')}else if(was!=='ground'&&p.state==='ground')showMsg(null)}
 function netEvent(e){const p=S.p;
@@ -156,6 +182,7 @@ function netEvent(e){const p=S.p;
   for(const b of e.b){S.tracers.push({a:e.o,b,t:e.p?.05:.07,w:e.p?.02:g.cls==='Sniper Rifle'?.06:.035});burst(b[0],b[1],b[2],'spark',3)}
   S.flash={p:e.o,t:.05};burst(e.o[0],e.o[1],e.o[2],'flash',1);AU.shot(g.snd,e.o,u===p);
   if(u===p){p.pitch=Math.min(1.45,p.pitch+g.kick*(p.ads?.6:1));p.yaw+=rnd(-1,1)*g.kick*.25;S.bloom=Math.min(1,(S.bloom||0)+.3)}}
+ else if(e.e==='spawn')netSpawn(e);
  else if(e.e==='swing'){const u=NET.units.get(e.id);if(u===p&&TRIG.swings.length)TRIG.swings.shift();else if(u)u.anim.swing=1}
  else if(e.e==='boom'){if(e.rid&&shellBoom(e))return;const[x,y,z]=e.p;burst(x,y,z,'fire',26);burst(x,y,z,'smoke2',18);burst(x,y,z,'debris',22);AU.boom(e.p);S.boom={p:[x,y+1,z],t:.25};S.shake=Math.max(S.shake,clamp(1.2-Math.hypot(p.x-x,p.y-y,p.z-z)/40,0,1))}
  else if(e.e==='hit'){S.hitT=S.t;S.hitKill=e.kill;S.dmgN.push({p:[e.p[0],e.p[1]+.3,e.p[2]],v:e.v,c:e.head?'#ffd23f':e.sh?'#5ab4ff':'#fff',t:0,dx:rnd(-30,30)});burst(e.p[0],e.p[1],e.p[2],'hit',6);AU.hit(e.head)}
@@ -202,8 +229,10 @@ function netPress(e,down){if(!NET.live||!S||S.p.dead||down&&(e.repeat||paused))r
 addEventListener('keydown',e=>netPress(e,true));addEventListener('keyup',e=>netPress(e,false));
 const netClick=e=>{if(NET.live&&S&&!S.p.dead){if(e.type==='mousedown'&&e.button===0)TRIG.click=true;netInput()}};cv.addEventListener('mousedown',netClick);addEventListener('mouseup',netClick);
 function netEnd(){NET.live=false;if(S){S.over=true}unlockPointer();paused=false;$('pause').hidden=true;document.body.classList.remove('playing');$('menu').hidden=false;$('hud').hidden=true;showPass()}
-function netOver(m){if(!NET.live)return;const me=m.table.find(r=>r.id===NET.id),win=me&&m.winner===S.p.name;if(win){showBig('#1 · LAST ONE STANDING');AU.win();emote(S.p,'cheer')}
- setTimeout(()=>{netEnd();$('res').innerHTML=`<div class="rt">${win?'#1 · LAST ONE STANDING':m.winner?esc(m.winner)+' WINS':'MATCH OVER'}</div><table class="board"><tr><th>Player</th><th>Place</th><th>Eliminations</th><th>Damage</th></tr>${m.table.sort((a,b)=>a.place-b.place).map(r=>`<tr><td>${esc(r.name)}</td><td>#${r.place}</td><td>${r.kills}</td><td>${r.dmg}</td></tr>`).join('')}</table>`},win?2500:800)}
+function netOver(m){if(!NET.live)return;const me=m.table.find(r=>r.id===NET.id),own=S.mode.own,won=m.winners||[],win=!!me&&(m.winners?won.includes(NET.id):m.winner===S.p.name),level=own==='gungame',
+  title=own==='build'?'BUILD MODE CLOSED':own&&m.winners&&!won.length?'MATCH ENDED':own==='duel'?(win?'YOUR SIDE WINS':'THE OTHER SIDE WINS'):own==='infect'?(NET.units.get(won[0])?.zombie?'THE INFECTED WIN':'THE SURVIVORS WIN'):win?(own?'#1 · YOU WIN':'#1 · LAST ONE STANDING'):m.winner?esc(m.winner)+' WINS':'MATCH OVER';
+ if(win){showBig(title);AU.win();emote(S.p,'cheer')}
+ setTimeout(()=>{netEnd();$('res').innerHTML=`<div class="rt">${title}</div><table class="board"><tr><th>Player</th><th>Place</th><th>${level?'Weapon':'Eliminations'}</th><th>Damage</th></tr>${m.table.sort((a,b)=>a.place-b.place).map(r=>`<tr><td>${esc(r.name)}</td><td>${own&&m.winners&&!won.length?'–':'#'+r.place}</td><td>${level?Math.min(r.lvl+1,LADDER.length):r.kills}</td><td>${r.dmg}</td></tr>`).join('')}</table>`},win?2500:800)}
 // ---------- hook into the game
 // damage is the server's business; predicted movement must never hurt you
 const _netHurt=hurt;hurt=function(...a){if(S&&S.net)return;_netHurt(...a)};
@@ -217,9 +246,9 @@ const _netShoot=shoot;shoot=function(u,aim){if(!(S&&S.net)){_netShoot(u,aim);ret
 const _localStep=step;step=function(dt){if(S&&S.net){netStep(dt);return}_localStep(dt)};
 const _netHud=hud;hud=function(VP){_netHud(VP);if(!S.net)return;$('alive').textContent=NET.alive??'';
  // every real player's name, at any distance and through walls; bots get none. In the drop ship everyone stands together, so names stack.
- let row=0;const h=S.units.filter(u=>!u.bot&&u!==S.p&&!u.dead).map(u=>{const far=u.unsent&&NET.tags&&NET.tags.get(u.id);if(u.unsent&&!far)return'';
+ let row=0;const teams=!!S.round||isOwn('infect'),h=S.units.filter(u=>u!==S.p&&!u.dead&&!u.gone&&(!u.bot||S.round&&ally(u,S.p))).map(u=>{const far=u.unsent&&NET.tags&&NET.tags.get(u.id);if(u.unsent&&!far)return'';
   const[x,y,z]=far||[u.x,u.y,u.z],s=project([x,y+2.2,z],VP);if(!s)return'';const d=Math.hypot(x-S.p.x,z-S.p.z),up=u.state==='ship'&&!far?18*row++:0;
-  return`<span class="ntag" style="left:${s[0]|0}px;top:${(s[1]|0)-up}px">${esc(u.name)}${d>30?` <small>${Math.round(d)} m</small>`:''}</span>`}).join('');if($('marks').innerHTML!==h)$('marks').innerHTML=h};
+  return`<span class="ntag" style="left:${s[0]|0}px;top:${(s[1]|0)-up}px${teams?';color:'+(ally(u,S.p)?'#6fe89a':'#ff8f80'):''}">${esc(u.name)}${d>30?` <small>${Math.round(d)} m</small>`:''}</span>`}).join('')+ownMarks(S.p).map(([x,y,z,t,c])=>{const s=project([x,y,z],VP);return s?`<span style="left:${s[0]|0}px;top:${s[1]|0}px;color:${c}">${t}</span>`:''}).join('');if($('marks').innerHTML!==h)$('marks').innerHTML=h};
 const _netLeave=leaveMatch;leaveMatch=function(){if(S&&S.net&&NET.live){netSend({t:'leave'});netEnd();return}_netLeave()};
 {const box=document.createElement('div');box.id='online';$('modes').after(box);
  const say=t=>{if(!NET.ws)box.innerHTML='<h3>ONLINE</h3><p>'+t+'</p>'},

@@ -5,9 +5,7 @@
 const ally=(a,b)=>!!(a&&b&&a!==b&&a.team&&a.team===b.team);
 const mates=u=>S.units.filter(o=>ally(u,o));
 const teamsAlive=()=>new Set(S.units.filter(u=>!u.dead).map(u=>u.team||u)).size;
-function placeOnGround(u,x,z,yaw){u.x=x;u.z=z;u.y=heightAt(x,z,200);u.state='ground';u.air=false;u.vx=u.vy=u.vz=0;u.gb=null;if(yaw!=null)u.yaw=yaw}
 // Beacon Control spot: open ground that looks alike from both spawn sides, with a walkable route from each
-const openGround=(x,z)=>ground(x,z)>2&&heightAt(x,z,200)<ground(x,z)+.3;
 function walks(x0,z0,x,z){const u={x:x0,z:z0,y:heightAt(x0,z0,200),vx:0,vy:0,vz:0,air:false,gb:null};
  for(let i=0;i<150;i++){const dx=x-u.x,dz=z-u.z,d=Math.hypot(dx,dz);if(d<7)return true;const ox=u.x,oz=u.z;groundMove(u,dx/d,dz/d,6,.1);if(u.swim)return false;if(!u.air&&Math.hypot(u.x-ox,u.z-oz)<.2){u.vy=7.4;u.air=true}}return false}
 function flatSpot(){const found=[];for(const p of POI)for(let k=0;k<60;k++){const x=p.x+rnd(-90,90),z=p.z+rnd(-90,90),g=ground(x,z);if(g<3||!openGround(x,z))continue;
@@ -103,6 +101,7 @@ const _hud=hud;hud=function(VP){_hud(VP);const p=S.p,M=S.mode;drawCaptions();if(
  else if(M.own)h=ownHud();else if(S.range)h=`<div class="score">PRACTICE <small>${Math.round(S.range.dmg.reduce((t,d)=>t+d[1],0)/5)} damage per second (last 5 s) · Y resets</small></div>`;
  else if(M.team>1)h=mates(p).map(m=>`<div class="mate${m.dead?' out':m.down?' down':''}">${m.name}<i><b style="width:${m.dead?0:Math.max(0,m.hp)}%"></b></i>${m.dead?'OUT':m.down?'DOWN':''}</div>`).join('')+(p.dead&&S.spect?`<div class="mate">Watching ${S.spect.name} · click to switch</div>`:'');
  if($('team').innerHTML!==h)$('team').innerHTML=h;
+ if(S.net)return; // online, net/client.js writes the labels
  const marks=[...mates(p).filter(m=>!m.dead).map(m=>[m.x,m.y+2.2,m.z,m.down?'✚ '+m.name:m.name,'#5be08a']),...(S.beacon?[[S.beacon.x,heightAt(S.beacon.x,S.beacon.z,200)+3,S.beacon.z,'◎ BEACON','#ffd23f']]:[]),...ownMarks(p)];
  const mh=marks.map(([x,y,z,t,c])=>{const s=project([x,y,z],VP);return s?`<span style="left:${s[0]|0}px;top:${s[1]|0}px;color:${c}">${t}</span>`:''}).join('');if($('marks').innerHTML!==mh)$('marks').innerHTML=mh};
 const _drawMap=drawMap;drawMap=function(cvs,p,span){const hidden=[];for(const u of S.units)if(u.ping&&ally(u,p)){hidden.push([u,u.ping]);u.ping=0}_drawMap(cvs,p,span);for(const[u,t]of hidden)u.ping=t;
